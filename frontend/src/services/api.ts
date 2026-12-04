@@ -396,6 +396,21 @@ export interface ComplaintUpdateRequest {
   approval_status?: ApprovalStatus;
 }
 
+export interface RoutingRule {
+  id: string;
+  incident_category: string;
+  jurisdiction_type: string;
+  jurisdiction_identifier?: string;
+  department_id: string;
+  priority: number;
+  verification_status?: string;
+  source_url?: string;
+  statutory_act: string;
+  description: string;
+  match_patterns?: string[];
+  private_boundary_keywords?: string[];
+}
+
 export const CivicApi = {
   verifySession: async (): Promise<{ authenticated: boolean; uid: string; email?: string }> => {
     const res = await apiClient.get<{ authenticated: boolean; uid: string; email?: string }>('/v1/auth/verify');
@@ -414,6 +429,11 @@ export const CivicApi = {
 
   getDepartment: async (id: string): Promise<Department> => {
     const res = await apiClient.get<Department>(`/departments/${id}`);
+    return res.data;
+  },
+
+  getRoutingRules: async (): Promise<RoutingRule[]> => {
+    const res = await apiClient.get<RoutingRule[]>('/v1/routing-rules');
     return res.data;
   },
 

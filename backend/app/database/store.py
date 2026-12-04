@@ -31,8 +31,6 @@ class IncidentStore:
         self.rate_limits: Dict[str, List[float]] = {}
         self.audit_logs: List[Dict[str, Any]] = []
         self._load_seed_data()
-        if not is_production_env() and is_truthy_env("SEED_SAMPLE_DATA", default=True):
-            self._seed_sample_incidents()
 
     def _load_seed_data(self):
         dept_file = os.path.join(DATA_DIR, "departments.json")
@@ -58,53 +56,8 @@ class IncidentStore:
             except Exception as e:
                 print(f"[Store] Error loading routing rules: {e}")
 
-    def _seed_sample_incidents(self):
-        # Initial verified reports demonstrating both scenarios
-        sample_1 = IncidentReport(
-            id=str(uuid.uuid4()),
-            reference_id="CS-LK-89421",
-            title="Severe Asphalt Pothole on Route A2",
-            category="Roads & Highways",
-            description="Deep multi-layer asphalt failure in lane 2 near Bambalapitiya junction. High accident risk for two-wheelers.",
-            location="Galle Road (Route A2), Bambalapitiya, Colombo 04",
-            coordinates="6.8912° N, 79.8562° E",
-            severity=SeverityLevel.HIGH,
-            status=IncidentStatus.ROUTED,
-            is_private_property=False,
-            target_authority_id="rda",
-            target_authority_name="Road Development Authority (RDA)",
-            target_authority_email="dge@rda.gov.lk",
-            citizen_name="Malik Perera",
-            citizen_phone="+94 77 234 5678",
-            citizen_email="malik.p@example.lk",
-            statutory_justification="Class A National Highway (A2) under RDA Act No. 73 of 1981.",
-            created_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            updated_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        )
-
-        sample_2 = IncidentReport(
-            id=str(uuid.uuid4()),
-            reference_id="CS-LK-89422",
-            title="Internal Domestic PVC Line Burst",
-            category="Water & Sanitation",
-            description="Ruptured PVC pipe in residential front garden, downstream of customer water meter assembly.",
-            location="No. 42/3, Temple Road, Mount Lavinia",
-            coordinates="6.8344° N, 79.8655° E",
-            severity=SeverityLevel.MODERATE,
-            status=IncidentStatus.PRIVATE_CASE,
-            is_private_property=True,
-            target_authority_id="private_case",
-            target_authority_name="Private Domestic Repair (Not NWSDB)",
-            target_authority_email="N/A",
-            citizen_name="Sunil De Silva",
-            citizen_phone="+94 71 888 9999",
-            citizen_email="sunil.ds@example.lk",
-            statutory_justification="Post-meter private residential asset. Municipal dispatch rejected under NWSDB By-Laws.",
-            created_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            updated_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        )
-
-        self.incidents.extend([sample_1, sample_2])
+    def get_routing_rules(self) -> List[Dict[str, Any]]:
+        return self.routing_rules
 
     def get_departments(self) -> List[Department]:
         return list(self.departments.values())

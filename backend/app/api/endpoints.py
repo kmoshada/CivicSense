@@ -77,6 +77,12 @@ def get_department(dept_id: str):
         raise HTTPException(status_code=404, detail="Department not found")
     return dept
 
+@api_router.get("/routing-rules", response_model=List[Dict[str, Any]])
+@api_router.get("/v1/routing-rules", response_model=List[Dict[str, Any]])
+def list_routing_rules():
+    """Retrieve all statutory routing rules and legislative acts."""
+    return store.get_routing_rules()
+
 @api_router.post("/evaluate-routing", response_model=AuthorityRoutingResult)
 def evaluate_routing(
     category: str = Form(...),

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   PhoneCall,
@@ -14,139 +14,132 @@ import {
   ExternalLink,
   LifeBuoy,
   Phone,
-  ArrowRight
+  ArrowRight,
+  RefreshCw,
+  AlertCircle
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { CivicApi, Department } from '../services/api';
+
+export interface HotlineItem {
+  id: string;
+  name: string;
+  sinhalaName?: string;
+  number: string;
+  altNumber?: string;
+  category: 'safety' | 'medical' | 'utility' | 'disaster' | 'roads';
+  hours: string;
+  description: string;
+  icon: any;
+  color: string;
+  badge: string;
+  badgeColor: string;
+}
 
 export const EmergencyHotlinesPage: React.FC = () => {
   const [filter, setFilter] = useState<string>('all');
   const [search, setSearch] = useState<string>('');
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const hotlines = [
-    {
-      id: 'police',
-      name: 'Sri Lanka Police Emergency Service',
-      sinhalaName: 'ශ්‍රී ලංකා පොලිස් හදිසි ඇමතුම් ඒකකය',
-      number: '119',
-      altNumber: '011-2433333',
-      category: 'safety',
-      hours: '24/7 National Dispatch',
-      description: 'Immediate police response for life safety threats, criminal acts, highway blockages, and severe public disorder.',
-      icon: ShieldAlert,
-      color: 'from-blue-600 to-indigo-700',
-      badge: 'Critical Life Safety',
-      badgeColor: 'bg-red-100 text-red-800 border-red-200',
-    },
-    {
-      id: 'suwaseriya',
-      name: '1990 Suwa Seriya Ambulance',
-      sinhalaName: 'සුවසැරිය නොමිලේ ගිලන්රථ සේවාව',
-      number: '1990',
-      category: 'medical',
-      hours: '24/7 Islandwide Emergency',
-      description: 'Free pre-hospital emergency medical service and paramedic rapid response across all 25 districts in Sri Lanka.',
-      icon: HeartPulse,
-      color: 'from-rose-500 to-red-600',
-      badge: 'Medical Emergency',
-      badgeColor: 'bg-rose-100 text-rose-800 border-rose-200',
-    },
-    {
-      id: 'dmc',
-      name: 'Disaster Management Centre (DMC)',
-      sinhalaName: 'ආපදා කළමනාකරණ මධ්‍යස්ථානය',
-      number: '117',
-      altNumber: '011-2136136',
-      category: 'disaster',
-      hours: '24/7 Early Warning',
-      description: 'Landslide warnings, flash flood advisories, reservoir spill alarms, tsunami bulletins, and emergency disaster rescue coordination.',
-      icon: AlertOctagon,
-      color: 'from-amber-600 to-red-600',
-      badge: 'Natural Disaster',
-      badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
-    },
-    {
-      id: 'ceb',
-      name: 'Ceylon Electricity Board (CEB) Breakdown',
-      sinhalaName: 'ලංකා විදුලිබල මණ්ඩලය හදිසි බිඳවැටීම්',
-      number: '1987',
-      category: 'utility',
-      hours: '24/7 Islandwide Call Centre',
-      description: 'Report live fallen power cables, exploded pole transformers, sparking overhead lines, and regional grid power outages.',
-      icon: Zap,
-      color: 'from-yellow-500 to-amber-600',
-      badge: 'Electrical Hazard',
-      badgeColor: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-    },
-    {
-      id: 'leco',
-      name: 'Lanka Electricity Company (LECO)',
-      sinhalaName: 'ලෙකෝ විදුලි බිඳවැටීම් ක්ෂණික ඇමතුම්',
-      number: '1910',
-      category: 'utility',
-      hours: '24/7 Customer Breakdown',
-      description: 'Electrical hazards and grid distribution failures within the LECO operational franchise areas (Western coastal belt).',
-      icon: Zap,
-      color: 'from-amber-500 to-orange-600',
-      badge: 'Electrical Hazard',
-      badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
-    },
-    {
-      id: 'nwsdb',
-      name: 'Water Board (NWSDB) Emergency Centre',
-      sinhalaName: 'ජල සම්පාදන මණ්ඩලය පැය 24 සේවා මධ්‍යස්ථානය',
-      number: '1939',
-      category: 'utility',
-      hours: '24/7 National Call Centre',
-      description: 'Critical water main bursts gushing on public roadways, complete municipal supply cutoffs, and severe contamination.',
-      icon: Droplet,
-      color: 'from-sky-500 to-blue-600',
-      badge: 'Water Supply Burst',
-      badgeColor: 'bg-sky-100 text-sky-800 border-sky-200',
-    },
-    {
-      id: 'rda',
-      name: 'RDA Expressway Operations & Highway Emergencies',
-      sinhalaName: 'අධිවේගී මාර්ග මෙහෙයුම් සහ නඩත්තු ඒකකය',
-      number: '1969',
-      altNumber: '1997',
-      category: 'roads',
-      hours: '24/7 Expressway Patrol',
-      description: 'Vehicle breakdowns, major obstacles, or structural accidents on the E01 (Southern), E02 (Outer Circular), and E04 (Central) Expressways.',
-      icon: Truck,
-      color: 'from-emerald-600 to-teal-700',
-      badge: 'Highway Emergency',
-      badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-    },
-    {
-      id: 'fire',
-      name: 'Fire & Rescue Services (Colombo & Municipalities)',
-      sinhalaName: 'ගිනි නිවන සහ මුදාගැනීමේ සේවා ඒකකය',
-      number: '110',
-      altNumber: '011-2422222',
-      category: 'safety',
-      hours: '24/7 Emergency Response',
-      description: 'Structural fires, chemical spills, vehicular extrications, and localized urban rescue services.',
-      icon: Flame,
-      color: 'from-red-600 to-rose-700',
-      badge: 'Fire & Rescue',
-      badgeColor: 'bg-red-100 text-red-800 border-red-200',
-    },
-    {
-      id: 'tourist-police',
-      name: 'Sri Lanka Tourist Police',
-      sinhalaName: 'සංචාරක පොලිස් ඒකකය',
-      number: '1912',
-      category: 'safety',
-      hours: '24/7 Assistance',
-      description: 'Dedicated assistance and rapid response for foreign travelers and tourism zone incidents.',
-      icon: LifeBuoy,
-      color: 'from-teal-600 to-cyan-700',
-      badge: 'Tourist Support',
-      badgeColor: 'bg-teal-100 text-teal-800 border-teal-200',
-    },
-  ];
+  useEffect(() => {
+    let isMounted = true;
+    setLoading(true);
+
+    CivicApi.getDepartments()
+      .then((data) => {
+        if (!isMounted) return;
+        setDepartments(data || []);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!isMounted) return;
+        console.error('Failed to load department hotlines:', err);
+        setError('Failed to load authoritative emergency contact directory from database.');
+      })
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const hotlines: HotlineItem[] = React.useMemo(() => {
+    return departments
+      .filter((d) => d.hotline || d.official_phone || d.phone)
+      .map((d) => {
+        const primaryNumber = d.hotline || d.official_phone || d.phone || 'N/A';
+        const altNumber = (d.official_phone && d.official_phone !== primaryNumber) ? d.official_phone : (d.phone && d.phone !== primaryNumber ? d.phone : undefined);
+
+        // Derive category, icon, styling from department properties
+        let category: 'safety' | 'medical' | 'utility' | 'disaster' | 'roads' = 'utility';
+        let icon = Zap;
+        let color = 'from-yellow-500 to-amber-600';
+        let badge = 'Statutory Utility';
+        let badgeColor = 'bg-yellow-100 text-yellow-800 border-yellow-200';
+
+        const idLower = d.id.toLowerCase();
+        const catLower = (d.category || '').toLowerCase();
+
+        if (idLower.includes('police') || idLower.includes('slp') || catLower.includes('police') || catLower.includes('safety')) {
+          category = 'safety';
+          icon = ShieldAlert;
+          color = 'from-blue-600 to-indigo-700';
+          badge = 'Public Safety & Police';
+          badgeColor = 'bg-red-100 text-red-800 border-red-200';
+        } else if (idLower.includes('ambulance') || idLower.includes('suwa') || catLower.includes('medical') || catLower.includes('health')) {
+          category = 'medical';
+          icon = HeartPulse;
+          color = 'from-rose-500 to-red-600';
+          badge = 'Medical Emergency';
+          badgeColor = 'bg-rose-100 text-rose-800 border-rose-200';
+        } else if (idLower.includes('dmc') || catLower.includes('disaster') || catLower.includes('emergency')) {
+          category = 'disaster';
+          icon = AlertOctagon;
+          color = 'from-amber-600 to-red-600';
+          badge = 'Natural Disaster';
+          badgeColor = 'bg-amber-100 text-amber-800 border-amber-200';
+        } else if (idLower.includes('rda') || catLower.includes('road') || catLower.includes('highway')) {
+          category = 'roads';
+          icon = Truck;
+          color = 'from-emerald-600 to-teal-700';
+          badge = 'Highway & Roads';
+          badgeColor = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+        } else if (idLower.includes('nwsdb') || catLower.includes('water')) {
+          category = 'utility';
+          icon = Droplet;
+          color = 'from-sky-500 to-blue-600';
+          badge = 'Water Supply';
+          badgeColor = 'bg-sky-100 text-sky-800 border-sky-200';
+        } else if (idLower.includes('fire')) {
+          category = 'safety';
+          icon = Flame;
+          color = 'from-red-600 to-rose-700';
+          badge = 'Fire & Rescue';
+          badgeColor = 'bg-red-100 text-red-800 border-red-200';
+        }
+
+        return {
+          id: d.id,
+          name: d.name,
+          sinhalaName: d.name_si,
+          number: primaryNumber,
+          altNumber: altNumber,
+          category,
+          hours: '24/7 Official Dispatch',
+          description: d.description || d.jurisdiction,
+          icon,
+          color,
+          badge,
+          badgeColor,
+        };
+      });
+  }, [departments]);
 
   const filtered = hotlines.filter((h) => {
     const matchesSearch =
@@ -221,50 +214,69 @@ export const EmergencyHotlinesPage: React.FC = () => {
       </div>
 
       {/* Hotline Cards Grid */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {filtered.map((item) => {
-          const Icon = item.icon;
-          return (
-            <Card key={item.id} className="border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between overflow-hidden">
-              <CardContent className="p-5 space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className={`w-10 h-10 rounded-xl bg-gradient-to-tr ${item.color} text-white flex items-center justify-center shrink-0 shadow-sm`}>
-                    <Icon className="w-5 h-5" />
+      {loading ? (
+        <div className="p-12 text-center text-slate-500 space-y-3">
+          <RefreshCw className="w-6 h-6 animate-spin mx-auto text-sky-600" />
+          <p className="text-sm">Loading emergency hotlines directory from civic database...</p>
+        </div>
+      ) : error ? (
+        <div className="p-6 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-center space-x-3">
+          <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
+          <div>
+            <p className="font-semibold text-sm">{error}</p>
+            <p className="text-xs text-red-600 mt-0.5">Please ensure the civic backend is running on port 8000.</p>
+          </div>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="p-10 text-center text-slate-500 bg-white rounded-xl border border-slate-200">
+          No matching hotlines found for "{search}".
+        </div>
+      ) : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filtered.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Card key={item.id} className="border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between overflow-hidden">
+                <CardContent className="p-5 space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className={`w-10 h-10 rounded-xl bg-gradient-to-tr ${item.color} text-white flex items-center justify-center shrink-0 shadow-sm`}>
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <Badge variant="default" className={`text-[10px] font-semibold ${item.badgeColor}`}>
+                      {item.badge}
+                    </Badge>
                   </div>
-                  <Badge variant="default" className={`text-[10px] font-semibold ${item.badgeColor}`}>
-                    {item.badge}
-                  </Badge>
+
+                  <div className="space-y-1">
+                    <h3 className="text-base font-bold text-slate-900 leading-snug">{item.name}</h3>
+                    {item.sinhalaName && <p className="text-[11px] text-slate-500 font-medium">{item.sinhalaName}</p>}
+                  </div>
+
+                  <p className="text-xs text-slate-600 leading-relaxed min-h-[3rem]">
+                    {item.description}
+                  </p>
+
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                    <span>{item.hours}</span>
+                    {item.altNumber && <span>Alt: {item.altNumber}</span>}
+                  </div>
+                </CardContent>
+
+                {/* Action Call Bar */}
+                <div className="p-4 bg-slate-50 border-t border-slate-100">
+                  <a
+                    href={`tel:${item.number}`}
+                    className="w-full flex items-center justify-center space-x-2 py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm tracking-wide transition shadow-sm hover:shadow"
+                  >
+                    <PhoneCall className="w-4 h-4 text-teal-400 animate-pulse" />
+                    <span>Dial {item.number}</span>
+                  </a>
                 </div>
-
-                <div className="space-y-1">
-                  <h3 className="text-base font-bold text-slate-900 leading-snug">{item.name}</h3>
-                  <p className="text-[11px] text-slate-500 font-medium">{item.sinhalaName}</p>
-                </div>
-
-                <p className="text-xs text-slate-600 leading-relaxed min-h-[3rem]">
-                  {item.description}
-                </p>
-
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                  <span>{item.hours}</span>
-                  {item.altNumber && <span>Alt: {item.altNumber}</span>}
-                </div>
-              </CardContent>
-
-              {/* Action Call Bar */}
-              <div className="p-4 bg-slate-50 border-t border-slate-100">
-                <a
-                  href={`tel:${item.number}`}
-                  className="w-full flex items-center justify-center space-x-2 py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm tracking-wide transition shadow-sm hover:shadow"
-                >
-                  <PhoneCall className="w-4 h-4 text-teal-400 animate-pulse" />
-                  <span>Dial {item.number}</span>
-                </a>
-              </div>
-            </Card>
-          );
-        })}
-      </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
 
       {/* Preparedness Guidelines */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">

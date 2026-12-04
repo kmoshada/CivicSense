@@ -192,6 +192,21 @@ export interface IncidentFilters {
   limit?: number;
 }
 
+export interface RoutingRule {
+  id: string;
+  incident_category: string;
+  jurisdiction_type: string;
+  jurisdiction_identifier?: string;
+  department_id: string;
+  priority: number;
+  verification_status?: string;
+  source_url?: string;
+  statutory_act: string;
+  description: string;
+  match_patterns?: string[];
+  private_boundary_keywords?: string[];
+}
+
 export const AdminApi = {
   async login(email: string, password: string): Promise<AdminLoginResponse> {
     const res = await adminClient.post<AdminLoginResponse>('/v1/admin/login', { email, password });
@@ -236,6 +251,11 @@ export const AdminApi = {
 
   async getDepartments(): Promise<Department[]> {
     const res = await adminClient.get<Department[]>('/departments');
+    return res.data;
+  },
+
+  async getRoutingRules(): Promise<RoutingRule[]> {
+    const res = await adminClient.get<RoutingRule[]>('/v1/routing-rules');
     return res.data;
   },
 

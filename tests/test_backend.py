@@ -130,7 +130,28 @@ def test_admin_login_and_verify():
     assert bad_login.status_code == 401
 
 
+def test_routing_rules_endpoint():
+    response = client.get("/api/v1/routing-rules")
+    assert response.status_code == 200
+    rules = response.json()
+    assert len(rules) >= 5
+    rule_ids = [r["id"] for r in rules]
+    assert "RULE_RDA_NATIONAL_HIGHWAY" in rule_ids
+    assert "RULE_CMC_MUNICIPAL_ROADS" in rule_ids
+
 def test_incident_filtering():
+    # Create incident for filtering test
+    client.post("/api/incidents", json={
+        "title": "Severe Asphalt Failure on Baseline Road",
+        "category": "Roads & Highways",
+        "description": "Deep asphalt trench causing risk",
+        "location": "Baseline Road, Colombo 09",
+        "severity": "High",
+        "citizen_name": "Perera",
+        "target_authority_id": "rda",
+        "target_authority_name": "Road Development Authority (RDA)"
+    })
+
     # Query all
     all_res = client.get("/api/incidents")
     assert all_res.status_code == 200

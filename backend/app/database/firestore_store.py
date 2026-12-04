@@ -209,59 +209,6 @@ class FirestoreIncidentStore:
             logger.warning(f"Failed to check/seed Firestore routing rules: {e}. Fallback to local file.")
             self.cached_routing_rules = local_rules
 
-        # 3. Sample Incidents (strictly disabled in production)
-        if not is_production_env() and is_truthy_env("SEED_SAMPLE_DATA", default=True):
-            try:
-                inc_docs = list(self.incidents_col.limit(1).stream())
-                if not inc_docs:
-                    logger.info("Seeding sample verified incidents into Firestore...")
-                    sample_1 = IncidentReport(
-                        id=str(uuid.uuid4()),
-                        reference_id="CS-LK-89421",
-                        title="Severe Asphalt Pothole on Route A2",
-                        category="Roads & Highways",
-                        description="Deep multi-layer asphalt failure in lane 2 near Bambalapitiya junction. High accident risk for two-wheelers.",
-                        location="Galle Road (Route A2), Bambalapitiya, Colombo 04",
-                        coordinates="6.8912° N, 79.8562° E",
-                        severity=SeverityLevel.HIGH,
-                        status=IncidentStatus.ROUTED,
-                        is_private_property=False,
-                        target_authority_id="rda",
-                        target_authority_name="Road Development Authority (RDA)",
-                        target_authority_email="info@rda.gov.lk",
-                        citizen_name="Malik Perera",
-                        citizen_phone="+94 77 234 5678",
-                        citizen_email="malik.p@example.lk",
-                        statutory_justification="Class A National Highway (A2) under RDA Act No. 73 of 1981.",
-                        created_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                        updated_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                    )
-                    sample_2 = IncidentReport(
-                        id=str(uuid.uuid4()),
-                        reference_id="CS-LK-89422",
-                        title="Internal Domestic PVC Line Burst",
-                        category="Water & Sanitation",
-                        description="Ruptured PVC pipe in residential front garden, downstream of customer water meter assembly.",
-                        location="No. 42/3, Temple Road, Mount Lavinia",
-                        coordinates="6.8344° N, 79.8655° E",
-                        severity=SeverityLevel.MODERATE,
-                        status=IncidentStatus.PRIVATE_CASE,
-                        is_private_property=True,
-                        target_authority_id="private_case",
-                        target_authority_name="Private Domestic Repair (Not NWSDB)",
-                        target_authority_email="N/A",
-                        citizen_name="Sunil De Silva",
-                        citizen_phone="+94 71 888 9999",
-                        citizen_email="sunil.ds@example.lk",
-                        statutory_justification="Post-meter private residential asset. Municipal dispatch rejected under NWSDB By-Laws.",
-                        created_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                        updated_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                    )
-                    self.add_incident(sample_1)
-                    self.add_incident(sample_2)
-            except Exception as e:
-                logger.warning(f"Could not verify sample incidents in Firestore: {e}")
-
     # ----------------------------------------------------
     # Department & Rules Access
     # ----------------------------------------------------
@@ -271,6 +218,9 @@ class FirestoreIncidentStore:
 
     @property
     def routing_rules(self) -> List[Dict[str, Any]]:
+        return self.cached_routing_rules
+
+    def get_routing_rules(self) -> List[Dict[str, Any]]:
         return self.cached_routing_rules
 
     def get_departments(self) -> List[Department]:

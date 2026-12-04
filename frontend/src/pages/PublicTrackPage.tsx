@@ -47,22 +47,35 @@ export const PublicTrackPage: React.FC = () => {
       });
   }, []);
 
-  const handleSearchWithQuery = (refCode: string, dataset: IncidentReport[]) => {
+  const handleSearchWithQuery = async (refCode: string, dataset: IncidentReport[]) => {
     const cleanRef = refCode.trim().toLowerCase();
     if (!cleanRef) return;
     setIsLoading(true);
     setSearched(true);
 
-    setTimeout(() => {
-      const match = dataset.find(
-        (inc) =>
-          (inc.reference_id && inc.reference_id.toLowerCase() === cleanRef) ||
-          (inc.id && inc.id.toLowerCase() === cleanRef) ||
-          (inc.title && inc.title.toLowerCase().includes(cleanRef))
-      );
-      setIncident(match || null);
+    // 1. Try local cache from fetched incidents
+    const match = dataset.find(
+      (inc) =>
+        (inc.reference_id && inc.reference_id.toLowerCase() === cleanRef) ||
+        (inc.id && inc.id.toLowerCase() === cleanRef) ||
+        (inc.title && inc.title.toLowerCase().includes(cleanRef))
+    );
+
+    if (match) {
+      setIncident(match);
       setIsLoading(false);
-    }, 400);
+      return;
+    }
+
+    // 2. Query civic database directly if not in cached batch
+    try {
+      const direct = await CivicApi.getIncident(cleanRef);
+      setIncident(direct || null);
+    } catch {
+      setIncident(null);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const onSearchSubmit = (e: React.FormEvent) => {
@@ -134,7 +147,7 @@ export const PublicTrackPage: React.FC = () => {
         </h1>
         <p className="text-xs sm:text-sm text-slate-600">
           Enter your Sri Lankan Tracking Reference Code (e.g.,{' '}
-          <span className="font-mono font-semibold text-slate-800">CS-LK-89421</span>) to inspect real-time statutory routing, authority acknowledgement, and remediation progress.
+          <span className="font-mono font-semibold text-slate-800">CS-LK-...</span>) to inspect real-time statutory routing, authority acknowledgement, and remediation progress.
         </p>
       </div>
 
@@ -148,7 +161,7 @@ export const PublicTrackPage: React.FC = () => {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Enter Reference ID (e.g. CS-LK-89421 or inc_...)"
+                placeholder="Enter Reference ID (e.g. CS-LK-... or inc_...)"
                 className="w-full pl-10 pr-4 py-2.5 text-xs font-medium border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50/50"
               />
             </div>
@@ -167,7 +180,7 @@ export const PublicTrackPage: React.FC = () => {
           {/* Quick sample buttons if available */}
           {allIncidents.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 pt-2 text-[11px] text-slate-500">
-              <span className="font-medium text-slate-700">Quick Test Cases:</span>
+              <span className="font-medium text-slate-700">Recent Incident Reports:</span>
               {allIncidents.slice(0, 3).map((item) => (
                 <button
                   key={item.id}
