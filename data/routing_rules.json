@@ -1,0 +1,218 @@
+[
+  {
+    "id": "RULE_RDA_NATIONAL_HIGHWAY",
+    "incident_category": "road_damage",
+    "jurisdiction_type": "national_highway",
+    "jurisdiction_identifier": "A_B_ROADS",
+    "department_id": "rda",
+    "priority": 100,
+    "verification_status": "verified",
+    "source_url": "https://www.rda.gov.lk/legal-framework",
+    "statutory_act": "Road Development Authority Act No. 73 of 1981",
+    "description": "National arterial roads classified as Class A (e.g. A1, A2, A3) and Class B across Sri Lanka. Exclusive mandate of the RDA.",
+    "match_patterns": [
+      "\\bA[0-9]{1,3}\\b",
+      "\\bB[0-9]{1,3}\\b",
+      "galle road",
+      "kandy road",
+      "negombo road",
+      "high level road",
+      "low level road",
+      "baseline road",
+      "marine drive",
+      "kotte road",
+      "avissawella road",
+      "horana road",
+      "route a",
+      "route b",
+      "expressway"
+    ]
+  },
+  {
+    "id": "RULE_WPRDA_PROVINCIAL_ROAD",
+    "incident_category": "road_damage",
+    "jurisdiction_type": "provincial_road",
+    "jurisdiction_identifier": "C_D_ROADS",
+    "department_id": "wprda",
+    "priority": 90,
+    "verification_status": "verified",
+    "source_url": "https://www.wprda.lk/statutory-functions",
+    "statutory_act": "Provincial Councils Act No. 42 of 1987 / Western Province Road Development Authority Statute",
+    "description": "Class C and Class D provincial roads and connective inter-divisional corridors administered by Provincial Road Authorities.",
+    "match_patterns": [
+      "\\bC[0-9]{1,3}\\b",
+      "\\bD[0-9]{1,3}\\b",
+      "provincial road",
+      "prda",
+      "wprda"
+    ]
+  },
+  {
+    "id": "RULE_CMC_MUNICIPAL_ROADS",
+    "incident_category": "road_damage",
+    "jurisdiction_type": "local_authority",
+    "jurisdiction_identifier": "MUNICIPAL_BYROAD",
+    "department_id": "cmc",
+    "priority": 70,
+    "verification_status": "verified",
+    "source_url": "https://www.colombo.mc.gov.lk/acts",
+    "statutory_act": "Municipal Councils Ordinance No. 29 of 1947",
+    "description": "Minor municipal by-roads, residential avenues, cross-streets, and neighborhood lanes located inside Colombo Municipal limits.",
+    "match_patterns": [
+      "lane",
+      "avenue",
+      "place",
+      "mawatha",
+      "by-road",
+      "cross street",
+      "colpetty lane",
+      "bambalapitiya lane",
+      "cinnamon gardens",
+      "havelock town lane",
+      "borella lane",
+      "flower road",
+      "ward"
+    ]
+  },
+  {
+    "id": "RULE_NWSDB_PUBLIC_MAINS",
+    "incident_category": "water_leak",
+    "jurisdiction_type": "public_utility",
+    "jurisdiction_identifier": "NWSDB_MAIN",
+    "department_id": "nwsdb",
+    "priority": 95,
+    "verification_status": "verified",
+    "source_url": "https://www.waterboard.lk/customer-charter",
+    "statutory_act": "National Water Supply and Drainage Board Act No. 2 of 1974",
+    "description": "Public mainline water distribution networks, feeder mains, and pipes upstream of customer water meter demarcation point.",
+    "match_patterns": [
+      "main road",
+      "pavement",
+      "public sidewalk",
+      "distribution main",
+      "feeder pipe",
+      "pre_meter",
+      "under street"
+    ]
+  },
+  {
+    "id": "RULE_PERSONAL_DOMESTIC_WATER",
+    "incident_category": "water_leak",
+    "jurisdiction_type": "private_property",
+    "jurisdiction_identifier": "PRIVATE_DOMESTIC",
+    "department_id": "private_case",
+    "priority": 100,
+    "verification_status": "verified",
+    "source_url": "https://www.waterboard.lk/by-laws",
+    "statutory_act": "NWSDB Consumer Customer By-Laws / Private Property Demarcation",
+    "description": "Domestic plumbing leaks occurring inside private residential boundaries or downstream of the customer water meter. Excluded from NWSDB repair gang dispatch.",
+    "match_patterns": [
+      "post_meter",
+      "domestic",
+      "garden",
+      "kitchen",
+      "bathroom",
+      "inside property",
+      "compound",
+      "front yard",
+      "private compound",
+      "residence"
+    ]
+  },
+  {
+    "id": "RULE_CMC_GARBAGE_COLLECTION",
+    "incident_category": "garbage",
+    "jurisdiction_type": "local_authority",
+    "jurisdiction_identifier": "MUNICIPAL_SOLID_WASTE",
+    "department_id": "cmc",
+    "priority": 80,
+    "verification_status": "verified",
+    "source_url": "https://www.colombo.mc.gov.lk/solid-waste",
+    "statutory_act": "Municipal Councils Ordinance (Solid Waste Management)",
+    "description": "Municipal waste collection, sidewalk garbage piles, and public bins in Colombo city wards.",
+    "match_patterns": [
+      "colombo",
+      "sidewalk",
+      "curbside",
+      "pavement",
+      "lane",
+      "market"
+    ]
+  },
+  {
+    "id": "RULE_CMC_STREETLIGHTING",
+    "incident_category": "streetlight",
+    "jurisdiction_type": "local_authority",
+    "jurisdiction_identifier": "MUNICIPAL_STREETLIGHTS",
+    "department_id": "cmc",
+    "priority": 80,
+    "verification_status": "verified",
+    "source_url": "https://www.colombo.mc.gov.lk/engineering",
+    "statutory_act": "Municipal Councils Ordinance No. 29 of 1947",
+    "description": "Municipal streetlighting infrastructure on local roads and lanes within municipal authority limits.",
+    "match_patterns": [
+      "streetlight",
+      "lamp post",
+      "dark street",
+      "lane",
+      "avenue"
+    ]
+  },
+  {
+    "id": "RULE_CMC_DRAINAGE",
+    "incident_category": "drainage",
+    "jurisdiction_type": "local_authority",
+    "jurisdiction_identifier": "MUNICIPAL_DRAINAGE",
+    "department_id": "cmc",
+    "priority": 80,
+    "verification_status": "verified",
+    "source_url": "https://www.colombo.mc.gov.lk/drainage",
+    "statutory_act": "Municipal Councils Ordinance No. 29 of 1947",
+    "description": "Blocked roadside storm drains, open culverts, and overflowing street gutters.",
+    "match_patterns": [
+      "drain",
+      "gutter",
+      "culvert",
+      "stormwater",
+      "canal inlet"
+    ]
+  },
+  {
+    "id": "RULE_CEB_POWER_INFRASTRUCTURE",
+    "incident_category": "infrastructure_damage",
+    "jurisdiction_type": "public_utility",
+    "jurisdiction_identifier": "CEB_GRID",
+    "department_id": "ceb",
+    "priority": 95,
+    "verification_status": "verified",
+    "source_url": "https://www.ceb.lk/consumer-relations",
+    "statutory_act": "Sri Lanka Electricity Act No. 20 of 2009",
+    "description": "High voltage lines, distribution transformers, sparking utility poles, and damaged grid wiring.",
+    "match_patterns": [
+      "power line",
+      "electric pole",
+      "transformer",
+      "sparking wire",
+      "cable sag",
+      "electricity post"
+    ]
+  },
+  {
+    "id": "RULE_DEMO_UNVERIFIED_COUNCIL",
+    "incident_category": "road_damage",
+    "jurisdiction_type": "unverified_demo",
+    "jurisdiction_identifier": "DEMO_COUNCIL",
+    "department_id": "dmlmc_demo",
+    "priority": 40,
+    "verification_status": "unverified",
+    "source_url": "https://example.lk/unverified-demo-record",
+    "statutory_act": "Demonstration Local Authority Rule (Unverified Contact Safeguard)",
+    "description": "Demonstration rule targeting unverified department records to test safe routing without official contact dispatch.",
+    "match_patterns": [
+      "dehiwala",
+      "mount lavinia",
+      "ratmalana local by-road",
+      "station road dehiwala"
+    ]
+  }
+]

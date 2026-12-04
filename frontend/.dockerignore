@@ -1,0 +1,17 @@
+# Dependencies & Build Output
+node_modules
+dist
+*.tsbuildinfo
+
+# Local Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Git & Version Control
+.git
+.gitignore
+
+# Dockerfiles & Ignore manifests
+Dockerfile*
+.dockerignore

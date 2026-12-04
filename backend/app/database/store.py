@@ -1,0 +1,408 @@
+import os
+import json
+import uuid
+import time
+from datetime import datetime
+from typing import List, Optional, Dict, Any, Tuple
+from app.database.paths import is_production_env, is_truthy_env, resolve_data_dir
+from app.models.schemas import (
+    Department,
+    IncidentReport,
+    IncidentStatus,
+    SeverityLevel,
+    ComplaintRecord,
+    ApprovalStatusEnum,
+    ComplaintUpdateRequest,
+    ComplaintSubmissionRecord,
+)
+
+DATA_DIR = resolve_data_dir()
+
+
+class IncidentStore:
+    def __init__(self):
+        self.departments: Dict[str, Department] = {}
+        self.routing_rules: List[Dict[str, Any]] = []
+        self.incidents: List[IncidentReport] = []
+        self.complaints: Dict[str, ComplaintRecord] = {}
+        self.submissions: Dict[str, List[ComplaintSubmissionRecord]] = {}
+        self.user_tokens: Dict[str, str] = {}
+        self.oauth_states: Dict[str, Dict[str, Any]] = {}
+        self.rate_limits: Dict[str, List[float]] = {}
+        self.audit_logs: List[Dict[str, Any]] = []
+        self._load_seed_data()
+        if not is_production_env() and is_truthy_env("SEED_SAMPLE_DATA", default=True):
+            self._seed_sample_incidents()
+
+    def _load_seed_data(self):
+        dept_file = os.path.join(DATA_DIR, "departments.json")
+        rules_file = os.path.join(DATA_DIR, "routing_rules.json")
+
+        if os.path.exists(dept_file):
+            try:
+                with open(dept_file, "r", encoding="utf-8") as f:
+                    depts_data = json.load(f)
+                    for d in depts_data:
+                        self.departments[d["id"]] = Department(**d)
+            except Exception as e:
+                print(f"[Store] Error loading departments: {e}")
+
+        if os.path.exists(rules_file):
+            try:
+                with open(rules_file, "r", encoding="utf-8") as f:
+                    rules_data = json.load(f)
+                    if isinstance(rules_data, list):
+                        self.routing_rules = rules_data
+                    elif isinstance(rules_data, dict):
+                        self.routing_rules = rules_data.get("rules", [])
+            except Exception as e:
+                print(f"[Store] Error loading routing rules: {e}")
+
+    def _seed_sample_incidents(self):
+        # Initial verified reports demonstrating both scenarios
+        sample_1 = IncidentReport(
+            id=str(uuid.uuid4()),
+            reference_id="CS-LK-89421",
+            title="Severe Asphalt Pothole on Route A2",
+            category="Roads & Highways",
+            description="Deep multi-layer asphalt failure in lane 2 near Bambalapitiya junction. High accident risk for two-wheelers.",
+            location="Galle Road (Route A2), Bambalapitiya, Colombo 04",
+            coordinates="6.8912° N, 79.8562° E",
+            severity=SeverityLevel.HIGH,
+            status=IncidentStatus.ROUTED,
+            is_private_property=False,
+            target_authority_id="rda",
+            target_authority_name="Road Development Authority (RDA)",
+            target_authority_email="dge@rda.gov.lk",
+            citizen_name="Malik Perera",
+            citizen_phone="+94 77 234 5678",
+            citizen_email="malik.p@example.lk",
+            statutory_justification="Class A National Highway (A2) under RDA Act No. 73 of 1981.",
+            created_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            updated_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        )
+
+        sample_2 = IncidentReport(
+            id=str(uuid.uuid4()),
+            reference_id="CS-LK-89422",
+            title="Internal Domestic PVC Line Burst",
+            category="Water & Sanitation",
+            description="Ruptured PVC pipe in residential front garden, downstream of customer water meter assembly.",
+            location="No. 42/3, Temple Road, Mount Lavinia",
+            coordinates="6.8344° N, 79.8655° E",
+            severity=SeverityLevel.MODERATE,
+            status=IncidentStatus.PRIVATE_CASE,
+            is_private_property=True,
+            target_authority_id="private_case",
+            target_authority_name="Private Domestic Repair (Not NWSDB)",
+            target_authority_email="N/A",
+            citizen_name="Sunil De Silva",
+            citizen_phone="+94 71 888 9999",
+            citizen_email="sunil.ds@example.lk",
+            statutory_justification="Post-meter private residential asset. Municipal dispatch rejected under NWSDB By-Laws.",
+            created_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            updated_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        )
+
+        self.incidents.extend([sample_1, sample_2])
+
+    def get_departments(self) -> List[Department]:
+        return list(self.departments.values())
+
+    def get_departments_count(self) -> int:
+        return len(self.departments)
+
+    def get_department_by_id(self, dept_id: str) -> Optional[Department]:
+        return self.departments.get(dept_id)
+
+    def get_incidents(
+        self,
+        limit: int = 100,
+        department_id: Optional[str] = None,
+        status: Optional[str] = None,
+        severity: Optional[str] = None,
+        search: Optional[str] = None,
+    ) -> List[IncidentReport]:
+        results = self.incidents
+        if department_id:
+            dept_lower = department_id.strip().lower()
+            results = [
+                i for i in results
+                if i.target_authority_id and i.target_authority_id.lower() == dept_lower
+            ]
+        if status:
+            stat_lower = status.strip().lower()
+            results = [
+                i for i in results
+                if (i.status.value if hasattr(i.status, "value") else str(i.status)).lower() == stat_lower
+            ]
+        if severity:
+            sev_lower = severity.strip().lower()
+            results = [
+                i for i in results
+                if (i.severity.value if hasattr(i.severity, "value") else str(i.severity)).lower() == sev_lower
+            ]
+        if search:
+            s = search.strip().lower()
+            results = [
+                i for i in results
+                if s in i.title.lower()
+                or s in i.reference_id.lower()
+                or s in i.location.lower()
+                or (i.target_authority_name and s in i.target_authority_name.lower())
+                or (i.description and s in i.description.lower())
+            ]
+        return results[:limit] if limit > 0 else results
+
+
+    def get_incidents_count(self) -> int:
+        return len(self.incidents)
+
+    def get_incident_by_id(self, incident_id: str) -> Optional[IncidentReport]:
+        for inc in self.incidents:
+            if inc.id == incident_id or inc.reference_id == incident_id:
+                return inc
+        return None
+
+    def add_incident(self, incident: IncidentReport) -> IncidentReport:
+        self.incidents.insert(0, incident)
+        return incident
+
+    def update_incident_status(self, incident_id: str, new_status: IncidentStatus) -> Optional[IncidentReport]:
+        for inc in self.incidents:
+            if inc.id == incident_id or inc.reference_id == incident_id:
+                inc.status = new_status
+                inc.updated_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                return inc
+        return None
+
+    # ==========================================
+    # Complaint Management (Phase 4)
+    # ==========================================
+    def save_complaint(self, record: ComplaintRecord) -> ComplaintRecord:
+        self.complaints[record.complaint_id] = record
+        return record
+
+    def get_complaint(self, complaint_id: str, user_id: Optional[str] = None) -> Optional[ComplaintRecord]:
+        record = self.complaints.get(complaint_id)
+        if not record:
+            return None
+        if user_id and record.user_id != user_id:
+            raise PermissionError(f"User '{user_id}' is not authorized to access complaint '{complaint_id}'")
+        return record
+
+    def update_complaint(self, complaint_id: str, update_data: ComplaintUpdateRequest) -> Optional[ComplaintRecord]:
+        record = self.complaints.get(complaint_id)
+        if not record:
+            return None
+        if record.user_id != update_data.user_id:
+            raise PermissionError(f"User '{update_data.user_id}' is not authorized to modify complaint '{complaint_id}'")
+        if update_data.subject is not None:
+            record.subject = update_data.subject
+        if update_data.body is not None:
+            record.body = update_data.body
+        if update_data.approval_status is not None:
+            record.approval_status = update_data.approval_status
+        else:
+            record.approval_status = ApprovalStatusEnum.EDITED
+        record.last_modified_timestamp = datetime.now().isoformat()
+        return record
+
+    def approve_complaint(self, complaint_id: str, user_id: str) -> Optional[ComplaintRecord]:
+        record = self.complaints.get(complaint_id)
+        if not record:
+            return None
+        if record.user_id != user_id:
+            raise PermissionError(f"User '{user_id}' is not authorized to approve complaint '{complaint_id}'")
+        record.approval_status = ApprovalStatusEnum.APPROVED
+        record.last_modified_timestamp = datetime.now().isoformat()
+        return record
+
+    def get_all_complaints(self, user_id: Optional[str] = None, limit: int = 100) -> List[ComplaintRecord]:
+        complaints = list(self.complaints.values())
+        if user_id:
+            complaints = [c for c in complaints if c.user_id == user_id]
+        return complaints[:limit] if limit > 0 else complaints
+
+    def acquire_complaint_send_lock(
+        self,
+        complaint_id: str,
+        user_id: str,
+        submission_record: ComplaintSubmissionRecord,
+    ) -> Tuple[str, Optional[ComplaintRecord]]:
+        """Atomically verify approval state and transition complaint to 'sending'."""
+        record = self.complaints.get(complaint_id)
+        if not record:
+            return ("not_found", None)
+        if record.user_id != user_id:
+            raise PermissionError(f"User '{user_id}' is not authorized to send complaint '{complaint_id}'")
+        if record.approval_status == ApprovalStatusEnum.SENT:
+            return ("already_sent", record)
+        if record.approval_status == ApprovalStatusEnum.SENDING:
+            return ("already_sending", record)
+        if record.approval_status != ApprovalStatusEnum.APPROVED:
+            return ("not_approved", record)
+
+        self.save_submission(submission_record)
+        return ("locked", record)
+
+    # ==========================================
+    # Complaint Submissions & Email Integration (Phase 5)
+    # ==========================================
+    def save_submission(self, record: ComplaintSubmissionRecord) -> ComplaintSubmissionRecord:
+        if record.complaint_id not in self.submissions:
+            self.submissions[record.complaint_id] = []
+
+        # Check if record with same submission_id already exists (e.g. transition from 'sending' to 'sent'/'failed')
+        existing_idx = None
+        for i, s in enumerate(self.submissions[record.complaint_id]):
+            if s.submission_id == record.submission_id:
+                existing_idx = i
+                break
+
+        if existing_idx is not None:
+            self.submissions[record.complaint_id][existing_idx] = record
+        else:
+            self.submissions[record.complaint_id].append(record)
+
+        # Update parent complaint record if present
+        complaint = self.complaints.get(record.complaint_id)
+        if complaint:
+            hist_idx = None
+            for i, s in enumerate(complaint.submission_history):
+                if s.submission_id == record.submission_id:
+                    hist_idx = i
+                    break
+            if hist_idx is not None:
+                complaint.submission_history[hist_idx] = record
+            else:
+                complaint.submission_history.append(record)
+
+            if record.submission_status == "sent":
+                complaint.approval_status = ApprovalStatusEnum.SENT
+                complaint.gmail_message_id = record.gmail_message_id
+                complaint.recipient_email = record.recipient_email
+            elif record.submission_status == "failed":
+                complaint.approval_status = ApprovalStatusEnum.FAILED
+            elif record.submission_status == "sending":
+                complaint.approval_status = ApprovalStatusEnum.SENDING
+            complaint.last_modified_timestamp = datetime.now().isoformat()
+        return record
+
+    def get_submissions(self, complaint_id: str, user_id: Optional[str] = None) -> List[ComplaintSubmissionRecord]:
+        complaint = self.complaints.get(complaint_id)
+        if complaint and user_id and complaint.user_id != user_id:
+            raise PermissionError(f"User '{user_id}' is not authorized to access submissions for complaint '{complaint_id}'")
+        return self.submissions.get(complaint_id, [])
+
+    def get_all_submissions(self, user_id: Optional[str] = None, limit: int = 100) -> List[ComplaintSubmissionRecord]:
+        all_subs: List[ComplaintSubmissionRecord] = []
+        for subs in self.submissions.values():
+            all_subs.extend(subs)
+        if user_id:
+            all_subs = [s for s in all_subs if s.user_id == user_id]
+        all_subs.sort(key=lambda x: x.submission_timestamp, reverse=True)
+        return all_subs[:limit] if limit > 0 else all_subs
+
+    def get_submission_by_idempotency_key(self, complaint_id: str, idempotency_key: str) -> Optional[ComplaintSubmissionRecord]:
+        for sub in reversed(self.submissions.get(complaint_id, [])):
+            if sub.idempotency_key == idempotency_key:
+                return sub
+        return None
+
+    def save_user_token(self, user_id: str, encrypted_token: str) -> None:
+        self.user_tokens[user_id] = encrypted_token
+
+    def get_user_token(self, user_id: str) -> Optional[str]:
+        return self.user_tokens.get(user_id)
+
+    def delete_user_token(self, user_id: str) -> bool:
+        if user_id in self.user_tokens:
+            del self.user_tokens[user_id]
+            return True
+        return False
+
+    def save_oauth_state(self, state: str, data: Dict[str, Any]) -> None:
+        data["created_at_time"] = time.time()
+        self.oauth_states[state] = data
+
+    def validate_and_consume_oauth_state(self, state: str, max_age_seconds: int = 900) -> Optional[Dict[str, Any]]:
+        record = self.oauth_states.pop(state, None)
+        if not record:
+            return None
+        created_at = record.get("created_at_time", 0)
+        if (time.time() - created_at) > max_age_seconds:
+            return None  # expired
+        return record
+
+    def check_rate_limit(self, user_id: str, max_requests: int = 10, window_seconds: int = 60) -> bool:
+        now = time.time()
+        timestamps = self.rate_limits.setdefault(user_id, [])
+        # prune old timestamps
+        timestamps[:] = [t for t in timestamps if now - t < window_seconds]
+        if len(timestamps) >= max_requests:
+            return False
+        timestamps.append(now)
+        return True
+
+    def log_audit(self, action: str, user_id: str, details: Dict[str, Any]) -> None:
+        sanitized = {}
+        for k, v in details.items():
+            if any(term in k.lower() for term in ["token", "secret", "password", "key", "credential"]):
+                sanitized[k] = "[REDACTED]"
+            else:
+                sanitized[k] = v
+
+        entry = {
+            "id": f"aud_{uuid.uuid4().hex[:10]}",
+            "action": action,
+            "user_id": user_id,
+            "timestamp": datetime.now().isoformat(),
+            "details": sanitized
+        }
+        self.audit_logs.append(entry)
+
+
+InMemoryIncidentStore = IncidentStore
+
+
+def get_store_instance():
+    """
+    Factory creating the appropriate store instance.
+    In production (ENVIRONMENT=production), Cloud Firestore is mandatory and
+    initialization errors fail fast instead of falling back to in-memory storage.
+    In development/test, falls back gracefully to InMemoryIncidentStore unless
+    Firestore is configured and available.
+    """
+    prod = is_production_env()
+    use_firestore_raw = os.getenv("USE_FIRESTORE", "").strip().lower()
+    use_firestore = use_firestore_raw in ("true", "1", "yes")
+    has_firestore_config = bool(
+        os.getenv("FIRESTORE_PROJECT_ID") or os.getenv("FIRESTORE_EMULATOR_HOST")
+    )
+    should_use_firestore = use_firestore or (has_firestore_config and use_firestore_raw != "false")
+
+    if prod:
+        if use_firestore_raw == "false" or not should_use_firestore:
+            raise RuntimeError(
+                "Serverless production requires Cloud Firestore (set USE_FIRESTORE=true). "
+                "InMemoryIncidentStore is disabled when ENVIRONMENT=production."
+            )
+        from app.database.firestore_store import FirestoreIncidentStore
+        print("[Store] Initializing Cloud Firestore persistent storage (production)...")
+        return FirestoreIncidentStore()
+
+    if should_use_firestore:
+        try:
+            from app.database.firestore_store import FirestoreIncidentStore
+            print("[Store] Initializing Cloud Firestore persistent storage...")
+            return FirestoreIncidentStore()
+        except Exception as e:
+            print(f"[Store] Warning: Could not initialize Firestore ({e}). Falling back to InMemoryIncidentStore.")
+            return InMemoryIncidentStore()
+
+    return InMemoryIncidentStore()
+
+
+# Global Singleton
+store = get_store_instance()

@@ -1,0 +1,342 @@
+rules_version = '2';
+
+// ===============================================================
+// CivicSense Sri Lanka - Cloud Firestore Security Rules
+// ===============================================================
+// Platform: AI-Powered Sri Lankan Public Incident Reporting & Statutory Routing Platform
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: departments
+    // Document ID: {departmentId} (e.g., 'rda', 'nwsdb', 'cmc')
+    // Fields:
+    //   - id: string (required) - Department unique identifier
+    //   - name: string (required) - Department official name in English
+    //   - name_si: string (optional) - Department official name in Sinhala
+    //   - name_ta: string (optional) - Department official name in Tamil
+    //   - description: string (optional) - Statutory mandate summary
+    //   - official_email: string (optional) - Primary contact email
+    //   - official_phone: string (optional) - Primary phone or hotline
+    //   - jurisdiction: string (required) - Territorial/statutory jurisdiction
+    //   - supported_incident_categories: list of strings (optional)
+    //   - verification_status: string (optional) - 'verified' or 'unverified'
+    //   - response_sla_hours: int (optional) - Response SLA in hours
+    //
+    // Collection: routing_rules
+    // Document ID: {ruleId}
+    // Fields:
+    //   - id: string (required) - Rule identifier
+    //   - incident_category: string (required) - Incident classification category
+    //   - jurisdiction_type: string (required) - Statutory jurisdiction type
+    //   - jurisdiction_identifier: string (required) - Route (e.g. A1, A2) or council
+    //   - department_id: string (required) - Responsible statutory department ID
+    //   - priority: int (optional) - Evaluation precedence
+    //   - statutory_act: string (optional) - Legal grounding act / ordinance
+    //   - match_patterns: list of strings (optional)
+    //
+    // Collection: incidents
+    // Document ID: {incidentId}
+    // Fields:
+    //   - id: string (optional, immutable) - Document unique identifier
+    //   - reference_id: string (optional, immutable) - Public tracking reference (e.g. 'CS-LK-89421')
+    //   - title: string (required, 1-300 chars) - Headline description of incident
+    //   - category: string (required, 1-100 chars) - Infrastructure domain
+    //   - description: string (required, 1-5000 chars) - Detailed incident description
+    //   - location: string (required, 1-500 chars) - Physical location / address
+    //   - coordinates: string (optional, max 100 chars) - Geographic coordinates
+    //   - severity: string (required) - 'Low' | 'Moderate' | 'High' | 'Critical'
+    //   - status: string (required) - 'Submitted' | 'Routed' | 'In Review' | 'Investigating' | 'Resolved' | 'Private Case (Closed)'
+    //   - is_private_property: bool (required) - Boundary demarcation flag
+    //   - target_authority_id: string (optional, max 100 chars) - Routed department ID
+    //   - target_authority_name: string (optional, max 200 chars) - Department display name
+    //   - target_authority_email: string (optional, max 200 chars) - Department dispatch email
+    //   - citizen_name: string (optional, max 100 chars) - Submitting citizen name
+    //   - citizen_phone: string (optional, max 50 chars) - Contact telephone
+    //   - citizen_email: string (optional, max 100 chars) - Contact email address
+    //   - statutory_justification: string (optional, max 2000 chars) - Statutory routing justification
+    //   - image_url: string (optional, max 1000 chars) - Evidence image URL
+    //   - user_id: string (optional, immutable, max 128 chars) - Creator user UID
+    //   - created_at: string or timestamp (optional, immutable) - Incident submission time
+    //   - updated_at: string or timestamp (optional) - Last modification time
+    //
+    // Collection: complaints
+    // Document ID: {complaintId}
+    // Fields:
+    //   - complaint_id: string (required, immutable, 1-100 chars) - Complaint unique ID
+    //   - user_id: string (required, immutable, 1-128 chars) - Authorizing citizen UID
+    //   - incident_id: string (optional, max 100 chars) - Associated incident ID
+    //   - department_id: string (optional, max 100 chars) - Destination department ID
+    //   - language: string (required, 2-10 chars) - 'en' | 'si' | 'ta'
+    //   - subject: string (required, 1-300 chars) - Formal correspondence subject
+    //   - body: string (required, 1-10000 chars) - Formal complaint body text
+    //   - original_ai_subject: string (optional, max 300 chars) - Pre-edit AI draft subject
+    //   - original_ai_body: string (optional, max 10000 chars) - Pre-edit AI draft body
+    //   - recipient_department: string (optional, max 200 chars) - Department title
+    //   - greeting: string (optional, max 200 chars) - Salutation
+    //   - closing: string (optional, max 200 chars) - Valediction
+    //   - incident_summary: string (optional, max 2000 chars) - Executive summary
+    //   - location_description: string (optional, max 1000 chars) - Calibrated location
+    //   - requested_action: string (optional, max 2000 chars) - Statutory remediation request
+    //   - missing_information: list of strings (optional, max 50 items)
+    //   - disclaimer: string (optional, max 500 chars) - AI generation disclaimer
+    //   - generation_timestamp: string or timestamp (optional, immutable) - Creation timestamp
+    //   - last_modified_timestamp: string or timestamp (optional) - Last edit timestamp
+    //   - approval_status: string (optional) - 'draft' | 'edited' | 'approved' | 'sending' | 'sent' | 'failed'
+    //   - routing_verification_status: string (optional, max 50 chars) - 'verified' | 'unverified' | 'personal' | 'manual_review'
+    //   - gmail_message_id: string (optional, max 200 chars) - Gmail API tracking ID
+    //   - recipient_email: string (optional, max 200 chars) - Department destination email
+    //   - submission_history: list of maps (optional, max 50 items)
+    //
+    // Collection: complaint_submissions
+    // Document ID: {submissionId}
+    // Fields:
+    //   - submission_id: string (required) - Submission unique ID
+    //   - complaint_id: string (required) - Associated complaint record ID
+    //   - user_id: string (required) - Submitter user UID
+    //   - department_id: string (required) - Target department ID
+    //   - recipient_email: string (required) - Destination email
+    //   - gmail_message_id: string (optional) - Dispatched Gmail message ID
+    //   - submission_timestamp: string (required) - ISO dispatch timestamp
+    //   - submission_status: string (required) - 'draft' | 'approved' | 'sending' | 'sent' | 'failed'
+    //   - error_details: string (optional) - Failure diagnostic message
+    //   - idempotency_key: string (optional) - Client idempotency key
+    //
+    // Collection: user_tokens
+    // Document ID: {userId}
+    // Fields:
+    //   - Encrypted OAuth tokens at rest (Server-only / Backend service account)
+    //
+    // Collection: oauth_states
+    // Document ID: {stateId}
+    // Fields:
+    //   - Ephemeral CSRF validation states (Server-only / Backend service account)
+    //
+    // Collection: audit_logs
+    // Document ID: {logId}
+    // Fields:
+    //   - Security and compliance audit logs (Server-only / Backend service account)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user matches the expected user ID
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check that required fields exist in request data
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Check that document contains only allowed fields (Strict Schema Enforcement)
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate string field length bounds
+    function validStringLength(data, field, minLen, maxLen) {
+      return data[field] is string &&
+             data[field].size() >= minLen &&
+             data[field].size() <= maxLen;
+    }
+
+    // Validate optional string field (if present and non-null, must be string within bounds)
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is string &&
+              data[field].size() >= minLen &&
+              data[field].size() <= maxLen);
+    }
+
+    // Verify that immutable fields have not been altered during update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators (Applied to both create and update rules)
+    // ===============================================================
+
+    // Domain validator for incident reports
+    function isValidIncident(data) {
+      let allowedFields = [
+        'id', 'reference_id', 'title', 'category', 'description', 'location',
+        'coordinates', 'severity', 'status', 'is_private_property',
+        'target_authority_id', 'target_authority_name', 'target_authority_email',
+        'citizen_name', 'citizen_phone', 'citizen_email', 'statutory_justification',
+        'image_url', 'user_id', 'created_at', 'updated_at'
+      ];
+      let requiredFields = [
+        'title', 'category', 'description', 'location',
+        'severity', 'status', 'is_private_property'
+      ];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(requiredFields) &&
+             validStringLength(data, 'title', 1, 300) &&
+             validStringLength(data, 'category', 1, 100) &&
+             validStringLength(data, 'description', 1, 5000) &&
+             validStringLength(data, 'location', 1, 500) &&
+             data.severity in ['Low', 'Moderate', 'High', 'Critical'] &&
+             data.status in ['Submitted', 'Routed', 'In Review', 'Investigating', 'Resolved', 'Private Case (Closed)'] &&
+             data.is_private_property is bool &&
+             isValidOptionalString(data, 'id', 1, 100) &&
+             isValidOptionalString(data, 'reference_id', 1, 100) &&
+             isValidOptionalString(data, 'coordinates', 1, 100) &&
+             isValidOptionalString(data, 'target_authority_id', 1, 100) &&
+             isValidOptionalString(data, 'target_authority_name', 1, 200) &&
+             isValidOptionalString(data, 'target_authority_email', 1, 200) &&
+             isValidOptionalString(data, 'citizen_name', 1, 100) &&
+             isValidOptionalString(data, 'citizen_phone', 1, 50) &&
+             isValidOptionalString(data, 'citizen_email', 1, 100) &&
+             isValidOptionalString(data, 'statutory_justification', 1, 2000) &&
+             isValidOptionalString(data, 'image_url', 1, 1000) &&
+             isValidOptionalString(data, 'user_id', 1, 128) &&
+             (!('created_at' in data) || data.created_at is string || data.created_at is timestamp) &&
+             (!('updated_at' in data) || data.updated_at is string || data.updated_at is timestamp);
+    }
+
+    // Domain validator for citizen complaints
+    function isValidComplaint(data) {
+      let allowedFields = [
+        'complaint_id', 'user_id', 'incident_id', 'department_id',
+        'language', 'subject', 'body', 'original_ai_subject',
+        'original_ai_body', 'recipient_department', 'greeting',
+        'closing', 'incident_summary', 'location_description',
+        'requested_action', 'missing_information', 'disclaimer',
+        'generation_timestamp', 'last_modified_timestamp',
+        'approval_status', 'routing_verification_status',
+        'gmail_message_id', 'recipient_email', 'submission_history'
+      ];
+      let requiredFields = ['complaint_id', 'user_id', 'language', 'subject', 'body'];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(requiredFields) &&
+             validStringLength(data, 'complaint_id', 1, 100) &&
+             validStringLength(data, 'user_id', 1, 128) &&
+             validStringLength(data, 'language', 2, 10) &&
+             validStringLength(data, 'subject', 1, 300) &&
+             validStringLength(data, 'body', 1, 10000) &&
+             isValidOptionalString(data, 'incident_id', 1, 100) &&
+             isValidOptionalString(data, 'department_id', 1, 100) &&
+             isValidOptionalString(data, 'original_ai_subject', 1, 300) &&
+             isValidOptionalString(data, 'original_ai_body', 1, 10000) &&
+             isValidOptionalString(data, 'recipient_department', 1, 200) &&
+             isValidOptionalString(data, 'greeting', 1, 200) &&
+             isValidOptionalString(data, 'closing', 1, 200) &&
+             isValidOptionalString(data, 'incident_summary', 1, 2000) &&
+             isValidOptionalString(data, 'location_description', 1, 1000) &&
+             isValidOptionalString(data, 'requested_action', 1, 2000) &&
+             isValidOptionalString(data, 'disclaimer', 1, 500) &&
+             isValidOptionalString(data, 'routing_verification_status', 1, 50) &&
+             isValidOptionalString(data, 'gmail_message_id', 1, 200) &&
+             isValidOptionalString(data, 'recipient_email', 1, 200) &&
+             (!('approval_status' in data) || data.approval_status in ['draft', 'edited', 'approved', 'sending', 'sent', 'failed']) &&
+             (!('missing_information' in data) || (data.missing_information is list && data.missing_information.size() <= 50)) &&
+             (!('submission_history' in data) || (data.submission_history is list && data.submission_history.size() <= 50)) &&
+             (!('generation_timestamp' in data) || data.generation_timestamp is string || data.generation_timestamp is timestamp) &&
+             (!('last_modified_timestamp' in data) || data.last_modified_timestamp is string || data.last_modified_timestamp is timestamp);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. Authoritative Government Department Ledger
+    // Publicly readable for civic transparency. Disallow all client writes.
+    match /departments/{departmentId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // 2. Statutory Routing Rules & Legal Reference Criteria
+    // Publicly readable for civic transparency. Disallow all client writes.
+    match /routing_rules/{ruleId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // 3. Public Civic Incident Ledger
+    // Publicly readable for transparency. Authenticated creation and creator-only update.
+    match /incidents/{incidentId} {
+      allow read: if true;
+
+      allow create: if isAuthenticated() &&
+                       isValidIncident(request.resource.data) &&
+                       (!('user_id' in request.resource.data) ||
+                        request.resource.data.user_id == null ||
+                        request.resource.data.user_id == request.auth.uid);
+
+      allow update: if isAuthenticated() &&
+                       resource.data.user_id == request.auth.uid &&
+                       isValidIncident(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['id', 'reference_id', 'created_at', 'user_id']);
+
+      allow delete: if false;
+    }
+
+    // 4. Private Citizen Complaints & Official Correspondence Drafts
+    // Strictly accessible only to the authenticated complaint owner.
+    match /complaints/{complaintId} {
+      allow read: if isOwner(resource.data.user_id);
+
+      allow create: if isOwner(request.resource.data.user_id) &&
+                       isValidComplaint(request.resource.data);
+
+      allow update: if isOwner(resource.data.user_id) &&
+                       isOwner(request.resource.data.user_id) &&
+                       isValidComplaint(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['complaint_id', 'user_id', 'generation_timestamp']);
+
+      allow delete: if false;
+    }
+
+    // 5. Official Complaint Submissions & Gmail Dispatch Records
+    // Submitter-only read access. Disallow all client writes (managed by backend service).
+    match /complaint_submissions/{submissionId} {
+      allow read: if isOwner(resource.data.user_id);
+      allow write: if false;
+    }
+
+    // 6. User OAuth Tokens (Encrypted at rest)
+    // Strictly backend service account access only. Disallow all client access.
+    match /user_tokens/{userId} {
+      allow read, write: if false;
+    }
+
+    // 7. OAuth CSRF State Store
+    // Strictly backend service account access only. Disallow all client access.
+    match /oauth_states/{stateId} {
+      allow read, write: if false;
+    }
+
+    // 8. System Audit Logs
+    // Strictly backend service account access only. Disallow all client access.
+    match /audit_logs/{logId} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Default Deny Root Catch-All
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

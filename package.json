@@ -1,0 +1,12 @@
+{
+  "name": "civicsense-monorepo",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev:frontend": "pnpm --dir frontend dev",
+    "dev:admin": "pnpm --dir admin dev",
+    "build:frontend": "pnpm --dir frontend build",
+    "build:admin": "pnpm --dir admin build",
+    "build": "pnpm run build:frontend && pnpm run build:admin"
+  }
+}
