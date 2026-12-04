@@ -221,7 +221,65 @@ class FirestoreIncidentStore:
         return self.cached_routing_rules
 
     def get_routing_rules(self) -> List[Dict[str, Any]]:
+        if self.cached_routing_rules:
+            return self.cached_routing_rules
+        try:
+            self.cached_routing_rules = [doc.to_dict() for doc in self.rules_col.limit(500).stream()]
+        except Exception as e:
+            logger.warning(f"Failed to fetch routing rules from Firestore: {e}")
         return self.cached_routing_rules
+
+    def get_routing_rule_by_id(self, rule_id: str) -> Optional[Dict[str, Any]]:
+        for r in self.cached_routing_rules:
+            if r.get("id") == rule_id:
+                return r
+        doc = self.rules_col.document(rule_id).get()
+        if doc.exists:
+            data = doc.to_dict()
+            return data
+        return None
+
+    def create_routing_rule(self, rule_data: Dict[str, Any]) -> Dict[str, Any]:
+        if not rule_data.get("id"):
+            rule_data["id"] = f"RULE_{uuid.uuid4().hex[:8].upper()}"
+        rule_id = rule_data["id"]
+        try:
+            self.rules_col.document(rule_id).set(rule_data)
+        except Exception as e:
+            logger.error(f"Failed to save routing rule to Firestore: {e}")
+        
+        # Update cache
+        existing_idx = next((i for i, r in enumerate(self.cached_routing_rules) if r.get("id") == rule_id), None)
+        if existing_idx is not None:
+            self.cached_routing_rules[existing_idx] = rule_data
+        else:
+            self.cached_routing_rules.insert(0, rule_data)
+        return rule_data
+
+    def update_routing_rule(self, rule_id: str, rule_data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        existing = self.get_routing_rule_by_id(rule_id)
+        if not existing:
+            return None
+        updated = {**existing, **rule_data, "id": rule_id}
+        try:
+            self.rules_col.document(rule_id).set(updated)
+        except Exception as e:
+            logger.error(f"Failed to update routing rule in Firestore: {e}")
+            
+        for idx, r in enumerate(self.cached_routing_rules):
+            if r.get("id") == rule_id:
+                self.cached_routing_rules[idx] = updated
+                break
+        return updated
+
+    def delete_routing_rule(self, rule_id: str) -> bool:
+        try:
+            self.rules_col.document(rule_id).delete()
+        except Exception as e:
+            logger.warning(f"Failed to delete routing rule from Firestore: {e}")
+        initial_len = len(self.cached_routing_rules)
+        self.cached_routing_rules = [r for r in self.cached_routing_rules if r.get("id") != rule_id]
+        return len(self.cached_routing_rules) < initial_len or True
 
     def get_departments(self) -> List[Department]:
         if self.cached_departments:
@@ -253,6 +311,38 @@ class FirestoreIncidentStore:
             self.cached_departments[dept_id] = d
             return d
         return None
+
+    def create_department(self, dept: Department) -> Department:
+        try:
+            self.depts_col.document(dept.id).set(dept.model_dump())
+        except Exception as e:
+            logger.error(f"Failed to save department to Firestore: {e}")
+        self.cached_departments[dept.id] = dept
+        return dept
+
+    def update_department(self, dept_id: str, update_data: Dict[str, Any]) -> Optional[Department]:
+        dept = self.get_department_by_id(dept_id)
+        if not dept:
+            return None
+        dept_dict = dept.model_dump()
+        dept_dict.update({k: v for k, v in update_data.items() if v is not None and k != "id"})
+        updated_dept = Department(**dept_dict)
+        try:
+            self.depts_col.document(dept_id).set(updated_dept.model_dump())
+        except Exception as e:
+            logger.error(f"Failed to update department in Firestore: {e}")
+        self.cached_departments[dept_id] = updated_dept
+        return updated_dept
+
+    def delete_department(self, dept_id: str) -> bool:
+        try:
+            self.depts_col.document(dept_id).delete()
+        except Exception as e:
+            logger.warning(f"Failed to delete department from Firestore: {e}")
+        if dept_id in self.cached_departments:
+            del self.cached_departments[dept_id]
+            return True
+        return True
 
     # ----------------------------------------------------
     # Incident Ledger

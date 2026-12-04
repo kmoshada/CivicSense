@@ -65,11 +65,13 @@ def get_health():
     )
 
 @api_router.get("/departments", response_model=List[Department])
+@api_router.get("/v1/departments", response_model=List[Department])
 def list_departments():
     """List all registered public departments and their statutory jurisdictions."""
     return store.get_departments()
 
 @api_router.get("/departments/{dept_id}", response_model=Department)
+@api_router.get("/v1/departments/{dept_id}", response_model=Department)
 def get_department(dept_id: str):
     """Retrieve details for a specific department."""
     dept = store.get_department_by_id(dept_id)
@@ -77,11 +79,74 @@ def get_department(dept_id: str):
         raise HTTPException(status_code=404, detail="Department not found")
     return dept
 
+@api_router.post("/departments", response_model=Department)
+@api_router.post("/v1/departments", response_model=Department)
+def create_department(dept: Department):
+    """Register a new statutory authority/department."""
+    if store.get_department_by_id(dept.id):
+        raise HTTPException(status_code=400, detail=f"Department with ID '{dept.id}' already exists")
+    return store.create_department(dept)
+
+@api_router.put("/departments/{dept_id}", response_model=Department)
+@api_router.patch("/departments/{dept_id}", response_model=Department)
+@api_router.put("/v1/departments/{dept_id}", response_model=Department)
+@api_router.patch("/v1/departments/{dept_id}", response_model=Department)
+def update_department(dept_id: str, updates: Dict[str, Any]):
+    """Update an existing department's details or mandate."""
+    updated = store.update_department(dept_id, updates)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Department not found")
+    return updated
+
+@api_router.delete("/departments/{dept_id}")
+@api_router.delete("/v1/departments/{dept_id}")
+def delete_department(dept_id: str):
+    """Delete a department from the registry."""
+    success = store.delete_department(dept_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Department not found")
+    return {"success": True, "message": f"Department '{dept_id}' deleted successfully"}
+
 @api_router.get("/routing-rules", response_model=List[Dict[str, Any]])
 @api_router.get("/v1/routing-rules", response_model=List[Dict[str, Any]])
 def list_routing_rules():
     """Retrieve all statutory routing rules and legislative acts."""
     return store.get_routing_rules()
+
+@api_router.get("/routing-rules/{rule_id}", response_model=Dict[str, Any])
+@api_router.get("/v1/routing-rules/{rule_id}", response_model=Dict[str, Any])
+def get_routing_rule(rule_id: str):
+    """Retrieve details for a specific routing rule."""
+    rule = store.get_routing_rule_by_id(rule_id)
+    if not rule:
+        raise HTTPException(status_code=404, detail="Routing rule not found")
+    return rule
+
+@api_router.post("/routing-rules", response_model=Dict[str, Any])
+@api_router.post("/v1/routing-rules", response_model=Dict[str, Any])
+def create_routing_rule(rule: Dict[str, Any]):
+    """Create a new statutory routing rule."""
+    return store.create_routing_rule(rule)
+
+@api_router.put("/routing-rules/{rule_id}", response_model=Dict[str, Any])
+@api_router.patch("/routing-rules/{rule_id}", response_model=Dict[str, Any])
+@api_router.put("/v1/routing-rules/{rule_id}", response_model=Dict[str, Any])
+@api_router.patch("/v1/routing-rules/{rule_id}", response_model=Dict[str, Any])
+def update_routing_rule(rule_id: str, updates: Dict[str, Any]):
+    """Update an existing statutory routing rule."""
+    updated = store.update_routing_rule(rule_id, updates)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Routing rule not found")
+    return updated
+
+@api_router.delete("/routing-rules/{rule_id}")
+@api_router.delete("/v1/routing-rules/{rule_id}")
+def delete_routing_rule(rule_id: str):
+    """Delete a statutory routing rule."""
+    success = store.delete_routing_rule(rule_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Routing rule not found")
+    return {"success": True, "message": f"Routing rule '{rule_id}' deleted successfully"}
 
 @api_router.post("/evaluate-routing", response_model=AuthorityRoutingResult)
 def evaluate_routing(

@@ -254,8 +254,38 @@ export const AdminApi = {
     return res.data;
   },
 
+  async createDepartment(dept: Partial<Department>): Promise<Department> {
+    const res = await adminClient.post<Department>('/departments', dept);
+    return res.data;
+  },
+
+  async updateDepartment(id: string, updates: Partial<Department>): Promise<Department> {
+    const res = await adminClient.put<Department>(`/departments/${id}`, updates);
+    return res.data;
+  },
+
+  async deleteDepartment(id: string): Promise<{ success: boolean; message: string }> {
+    const res = await adminClient.delete<{ success: boolean; message: string }>(`/departments/${id}`);
+    return res.data;
+  },
+
   async getRoutingRules(): Promise<RoutingRule[]> {
     const res = await adminClient.get<RoutingRule[]>('/v1/routing-rules');
+    return res.data;
+  },
+
+  async createRoutingRule(rule: Partial<RoutingRule>): Promise<RoutingRule> {
+    const res = await adminClient.post<RoutingRule>('/routing-rules', rule);
+    return res.data;
+  },
+
+  async updateRoutingRule(id: string, updates: Partial<RoutingRule>): Promise<RoutingRule> {
+    const res = await adminClient.put<RoutingRule>(`/routing-rules/${id}`, updates);
+    return res.data;
+  },
+
+  async deleteRoutingRule(id: string): Promise<{ success: boolean; message: string }> {
+    const res = await adminClient.delete<{ success: boolean; message: string }>(`/routing-rules/${id}`);
     return res.data;
   },
 

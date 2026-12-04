@@ -56,8 +56,60 @@ class IncidentStore:
             except Exception as e:
                 print(f"[Store] Error loading routing rules: {e}")
 
+    def _persist_departments(self):
+        dept_file = os.path.join(DATA_DIR, "departments.json")
+        try:
+            with open(dept_file, "w", encoding="utf-8") as f:
+                json.dump([d.model_dump() for d in self.departments.values()], f, indent=2, ensure_ascii=False)
+        except Exception as e:
+            print(f"[Store] Error persisting departments: {e}")
+
+    def _persist_routing_rules(self):
+        rules_file = os.path.join(DATA_DIR, "routing_rules.json")
+        try:
+            with open(rules_file, "w", encoding="utf-8") as f:
+                json.dump(self.routing_rules, f, indent=2, ensure_ascii=False)
+        except Exception as e:
+            print(f"[Store] Error persisting routing rules: {e}")
+
     def get_routing_rules(self) -> List[Dict[str, Any]]:
         return self.routing_rules
+
+    def get_routing_rule_by_id(self, rule_id: str) -> Optional[Dict[str, Any]]:
+        for r in self.routing_rules:
+            if r.get("id") == rule_id:
+                return r
+        return None
+
+    def create_routing_rule(self, rule_data: Dict[str, Any]) -> Dict[str, Any]:
+        if not rule_data.get("id"):
+            rule_data["id"] = f"RULE_{uuid.uuid4().hex[:8].upper()}"
+        # check duplicate
+        for idx, r in enumerate(self.routing_rules):
+            if r.get("id") == rule_data["id"]:
+                self.routing_rules[idx] = rule_data
+                self._persist_routing_rules()
+                return rule_data
+        self.routing_rules.insert(0, rule_data)
+        self._persist_routing_rules()
+        return rule_data
+
+    def update_routing_rule(self, rule_id: str, rule_data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        for idx, r in enumerate(self.routing_rules):
+            if r.get("id") == rule_id:
+                updated = {**r, **rule_data, "id": rule_id}
+                self.routing_rules[idx] = updated
+                self._persist_routing_rules()
+                return updated
+        return None
+
+    def delete_routing_rule(self, rule_id: str) -> bool:
+        initial_len = len(self.routing_rules)
+        self.routing_rules = [r for r in self.routing_rules if r.get("id") != rule_id]
+        if len(self.routing_rules) < initial_len:
+            self._persist_routing_rules()
+            return True
+        return False
 
     def get_departments(self) -> List[Department]:
         return list(self.departments.values())
@@ -67,6 +119,29 @@ class IncidentStore:
 
     def get_department_by_id(self, dept_id: str) -> Optional[Department]:
         return self.departments.get(dept_id)
+
+    def create_department(self, dept: Department) -> Department:
+        self.departments[dept.id] = dept
+        self._persist_departments()
+        return dept
+
+    def update_department(self, dept_id: str, update_data: Dict[str, Any]) -> Optional[Department]:
+        dept = self.departments.get(dept_id)
+        if not dept:
+            return None
+        dept_dict = dept.model_dump()
+        dept_dict.update({k: v for k, v in update_data.items() if v is not None and k != "id"})
+        updated_dept = Department(**dept_dict)
+        self.departments[dept_id] = updated_dept
+        self._persist_departments()
+        return updated_dept
+
+    def delete_department(self, dept_id: str) -> bool:
+        if dept_id in self.departments:
+            del self.departments[dept_id]
+            self._persist_departments()
+            return True
+        return False
 
     def get_incidents(
         self,
