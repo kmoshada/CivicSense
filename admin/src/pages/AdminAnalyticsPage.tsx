@@ -44,21 +44,21 @@ export const AdminAnalyticsPage: React.FC = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-white tracking-tight">Civic Triage & Operational Analytics</h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Civic Triage & Operational Analytics</h1>
+          <p className="text-xs text-slate-500 mt-1">
             Real-time statutory dispatch throughput, jurisdictional diversion metrics, and municipal SLA performance.
           </p>
         </div>
 
-        <Button variant="outline" size="sm" onClick={loadAnalytics} isLoading={isLoading}>
+        <Button variant="outline" size="sm" onClick={loadAnalytics} isLoading={isLoading} className="border-slate-200 text-slate-700 bg-white hover:bg-slate-50">
           <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
           <span>Refresh Metrics</span>
         </Button>
       </div>
 
       {error && (
-        <div className="p-4 bg-rose-950/60 border border-rose-800 rounded-xl text-xs text-rose-300 flex items-center space-x-2">
-          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-center space-x-2">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
           <span>{error}</span>
         </div>
       )}
@@ -66,40 +66,40 @@ export const AdminAnalyticsPage: React.FC = () => {
       {/* Primary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="p-5 space-y-2">
-          <span className="text-xs font-semibold text-slate-400 flex items-center space-x-1.5">
-            <TrendingUp className="w-4 h-4 text-sky-400" />
+          <span className="text-xs font-semibold text-slate-500 flex items-center space-x-1.5">
+            <TrendingUp className="w-4 h-4 text-sky-600" />
             <span>Total Intake Volume</span>
           </span>
-          <p className="text-3xl font-black text-white">{total}</p>
+          <p className="text-3xl font-black text-slate-900">{total}</p>
           <p className="text-[11px] text-slate-500">Verified citizen dispatches across all 9 provinces</p>
         </Card>
 
         <Card className="p-5 space-y-2">
-          <span className="text-xs font-semibold text-slate-400 flex items-center space-x-1.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+          <span className="text-xs font-semibold text-slate-500 flex items-center space-x-1.5">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
             <span>Remediation Rate</span>
           </span>
-          <p className="text-3xl font-black text-emerald-400">{resolutionRate}%</p>
-          <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mt-1">
+          <p className="text-3xl font-black text-emerald-600">{resolutionRate}%</p>
+          <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mt-1">
             <div className="bg-emerald-500 h-full rounded-full" style={{ width: `${resolutionRate}%` }} />
           </div>
         </Card>
 
         <Card className="p-5 space-y-2">
-          <span className="text-xs font-semibold text-slate-400 flex items-center space-x-1.5">
-            <Ban className="w-4 h-4 text-rose-400" />
+          <span className="text-xs font-semibold text-slate-500 flex items-center space-x-1.5">
+            <Ban className="w-4 h-4 text-rose-600" />
             <span>Spam & Misrouting Filtered</span>
           </span>
-          <p className="text-3xl font-black text-rose-400">{privateSpamPrevented}</p>
+          <p className="text-3xl font-black text-rose-600">{privateSpamPrevented}</p>
           <p className="text-[11px] text-slate-500">Private domestic plumbing/property cases deflected</p>
         </Card>
 
         <Card className="p-5 space-y-2">
-          <span className="text-xs font-semibold text-slate-400 flex items-center space-x-1.5">
-            <Cpu className="w-4 h-4 text-amber-400" />
+          <span className="text-xs font-semibold text-slate-500 flex items-center space-x-1.5">
+            <Cpu className="w-4 h-4 text-amber-500" />
             <span>AI Multimodal Latency</span>
           </span>
-          <p className="text-3xl font-black text-amber-400">
+          <p className="text-3xl font-black text-amber-500">
             {summary?.average_triage_seconds ? `${summary.average_triage_seconds}s` : '1.4s'}
           </p>
           <p className="text-[11px] text-slate-500">Statutory engine jurisdiction evaluation speed</p>
@@ -121,12 +121,12 @@ export const AdminAnalyticsPage: React.FC = () => {
               return (
                 <div key={deptName} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-200">{deptName}</span>
-                    <span className="text-slate-400 font-mono">
+                    <span className="font-semibold text-slate-700">{deptName}</span>
+                    <span className="text-slate-500 font-mono">
                       {count} cases ({pct}%)
                     </span>
                   </div>
-                  <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                  <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                     <div
                       className="bg-sky-500 h-full rounded-full transition-all duration-500"
                       style={{ width: `${pct}%` }}

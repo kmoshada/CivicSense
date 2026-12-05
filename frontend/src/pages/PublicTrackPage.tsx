@@ -201,32 +201,32 @@ export const PublicTrackPage: React.FC = () => {
           {incident ? (
             <Card className="border border-slate-200 shadow-md overflow-hidden">
               {/* Header Banner */}
-              <div className="bg-slate-900 text-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="bg-sky-50 text-slate-900 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-sky-100">
                 <div className="space-y-1">
                   <div className="flex items-center space-x-2">
-                    <span className="font-mono text-xs text-teal-400 font-bold tracking-wider">
+                    <span className="font-mono text-xs text-teal-700 font-bold tracking-wider">
                       {incident.reference_id || incident.id}
                     </span>
-                    <Badge variant="default" className="text-[10px] bg-slate-800 text-white border-slate-700">
+                    <Badge variant="default" className="text-[10px] bg-white text-slate-700 border-slate-200">
                       {incident.category}
                     </Badge>
                   </div>
                   <h2 className="text-xl font-bold tracking-tight">{incident.title}</h2>
-                  <div className="flex items-center space-x-2 text-xs text-slate-400">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <div className="flex items-center space-x-2 text-xs text-slate-600">
+                    <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                     <span>{incident.location}</span>
                   </div>
                 </div>
 
                 <div className="shrink-0 flex sm:flex-col items-center sm:items-end justify-between gap-2">
-                  <span className="text-[11px] text-slate-400">Current Status:</span>
+                  <span className="text-[11px] text-slate-500">Current Status:</span>
                   <span
                     className={`px-3 py-1 rounded-full text-xs font-bold ${
                       incident.status === 'Resolved'
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                         : incident.status === 'Investigating' || incident.status === 'In Review'
-                        ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                        ? 'bg-sky-50 text-sky-700 border border-sky-200'
+                        : 'bg-amber-50 text-amber-700 border border-amber-200'
                     }`}
                   >
                     {incident.status}

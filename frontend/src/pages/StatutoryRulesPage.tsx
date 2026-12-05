@@ -198,7 +198,7 @@ export const StatutoryRulesPage: React.FC = () => {
               onClick={() => setSelectedCategory(tab.id)}
               className={`px-3 py-1.5 rounded-lg font-medium transition ${
                 selectedCategory === tab.id
-                  ? 'bg-slate-900 text-white shadow-xs'
+                  ? 'bg-sky-600 text-white shadow-xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >

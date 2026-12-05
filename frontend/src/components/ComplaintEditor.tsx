@@ -215,32 +215,32 @@ export const ComplaintEditor: React.FC<ComplaintEditorProps> = ({
   return (
     <>
       <Card className="border border-slate-200 shadow-md bg-white overflow-hidden">
-      <CardHeader className="bg-gradient-to-r from-slate-900 via-slate-800 to-sky-950 text-white p-5">
+      <CardHeader className="bg-gradient-to-r from-sky-50 via-white to-indigo-50 text-slate-900 p-5 border-b border-slate-200">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center space-x-2">
-              <span className="p-1.5 bg-sky-500/20 text-sky-400 rounded-lg border border-sky-400/30">
+              <span className="p-1.5 bg-sky-100 text-sky-700 rounded-lg border border-sky-200">
                 <FileText className="w-5 h-5" />
               </span>
-              <CardTitle className="text-xl font-bold tracking-tight text-white">
+              <CardTitle className="text-xl font-bold tracking-tight text-slate-900">
                 Official Complaint Authoring
               </CardTitle>
             </div>
-            <CardDescription className="text-slate-300 text-sm">
+            <CardDescription className="text-slate-600 text-sm">
               AI-assisted statutory correspondence calibrated to Sri Lankan administrative standards.
             </CardDescription>
           </div>
 
           {/* Language Selector */}
-          <div className="flex items-center bg-slate-800/80 p-1.5 rounded-lg border border-slate-700">
-            <Languages className="w-4 h-4 text-slate-400 mr-2 ml-1" />
+          <div className="flex items-center bg-white p-1.5 rounded-lg border border-slate-200">
+            <Languages className="w-4 h-4 text-slate-500 mr-2 ml-1" />
             <button
               type="button"
               onClick={() => handleLanguageChange('en')}
               className={`px-3 py-1 rounded text-xs font-semibold transition-all ${
                 language === 'en'
                   ? 'bg-sky-500 text-white shadow-sm'
-                  : 'text-slate-300 hover:text-white'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
               English
@@ -251,7 +251,7 @@ export const ComplaintEditor: React.FC<ComplaintEditorProps> = ({
               className={`px-3 py-1 rounded text-xs font-semibold transition-all ${
                 language === 'si'
                   ? 'bg-sky-500 text-white shadow-sm'
-                  : 'text-slate-300 hover:text-white'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
               සිංහල (Sinhala)
@@ -262,7 +262,7 @@ export const ComplaintEditor: React.FC<ComplaintEditorProps> = ({
               className={`px-3 py-1 rounded text-xs font-semibold transition-all ${
                 language === 'ta'
                   ? 'bg-sky-500 text-white shadow-sm'
-                  : 'text-slate-300 hover:text-white'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
               தமிழ் (Tamil)

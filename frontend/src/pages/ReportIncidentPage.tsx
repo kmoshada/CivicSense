@@ -433,42 +433,42 @@ export const ReportIncidentPage: React.FC = () => {
       </div>
 
       {/* Interactive Demonstration Presets Bar */}
-      <Card className="bg-slate-900 text-white border-0 shadow-lg">
+      <Card className="bg-sky-50 text-slate-800 border border-sky-100 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center space-x-2 text-teal-400 text-xs font-bold uppercase tracking-wider">
+            <div className="flex items-center space-x-2 text-teal-700 text-xs font-bold uppercase tracking-wider">
               <Sparkles className="w-4 h-4" />
               <span>Statutory Jurisdiction Test Scenarios</span>
             </div>
-            <p className="text-xs text-slate-300 mt-1">
+            <p className="text-xs text-slate-600 mt-1">
               Select a benchmark case study to test deterministic routing logic:
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => applyPreset('pothole')}
-              className="text-xs px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 font-semibold transition flex items-center space-x-1.5 shadow-sm"
+              className="text-xs px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold transition flex items-center space-x-1.5 shadow-sm"
             >
               <Landmark className="w-3.5 h-3.5 text-brand-200" />
               <span>Galle Rd (A2) ➜ RDA</span>
             </button>
             <button
               onClick={() => applyPreset('provincial')}
-              className="text-xs px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 font-semibold transition flex items-center space-x-1.5 shadow-sm"
+              className="text-xs px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold transition flex items-center space-x-1.5 shadow-sm"
             >
               <Compass className="w-3.5 h-3.5 text-sky-200" />
               <span>Pagoda Rd (C) ➜ WPRDA</span>
             </button>
             <button
               onClick={() => applyPreset('water_leak')}
-              className="text-xs px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 font-semibold transition flex items-center space-x-1.5 shadow-sm"
+              className="text-xs px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold transition flex items-center space-x-1.5 shadow-sm"
             >
               <ShieldCheck className="w-3.5 h-3.5 text-purple-200" />
               <span>Domestic Leak ➜ Private Case</span>
             </button>
             <button
               onClick={() => applyPreset('demo_unverified')}
-              className="text-xs px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 font-semibold transition flex items-center space-x-1.5 shadow-sm"
+              className="text-xs px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold transition flex items-center space-x-1.5 shadow-sm"
             >
               <AlertTriangle className="w-3.5 h-3.5 text-amber-200" />
               <span>Station Rd ➜ Unverified Demo</span>

@@ -211,8 +211,8 @@ export const AdminDepartmentsPage: React.FC = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-white tracking-tight">Public Authorities & Statutory Mandates</h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Public Authorities & Statutory Mandates</h1>
+          <p className="text-xs text-slate-500 mt-1">
             Registered Sri Lankan ministries, provincial councils, and statutory agencies authorized for public incident remediation.
           </p>
         </div>
@@ -225,7 +225,7 @@ export const AdminDepartmentsPage: React.FC = () => {
 
           <Button
             size="sm"
-            className="bg-sky-600 hover:bg-sky-500 text-white font-semibold shadow-lg shadow-sky-950/50"
+            className="bg-sky-600 hover:bg-sky-500 text-white font-semibold shadow-sm"
             onClick={handleOpenAddModal}
           >
             <Plus className="w-3.5 h-3.5 mr-1.5" />
@@ -235,8 +235,8 @@ export const AdminDepartmentsPage: React.FC = () => {
       </div>
 
       {error && (
-        <div className="p-4 bg-rose-950/60 border border-rose-800 rounded-xl text-xs text-rose-300 flex items-center space-x-2">
-          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-center space-x-2">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
           <span>{error}</span>
         </div>
       )}
@@ -244,22 +244,22 @@ export const AdminDepartmentsPage: React.FC = () => {
       {/* Department Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {departments.map((dept) => (
-          <Card key={dept.id} className="flex flex-col justify-between hover:border-slate-700 transition">
+          <Card key={dept.id} className="flex flex-col justify-between hover:border-slate-300 transition">
             <CardHeader className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-xs px-2.5 py-0.5 rounded bg-slate-800 text-sky-400 font-bold border border-slate-700">
+                <span className="font-mono text-xs px-2.5 py-0.5 rounded bg-slate-100 text-sky-700 font-bold border border-slate-200">
                   {dept.id.toUpperCase()}
                 </span>
 
                 <div className="flex items-center space-x-1">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-400 border border-emerald-800/60 flex items-center space-x-1 mr-1">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center space-x-1 mr-1">
                     <ShieldCheck className="w-3 h-3" />
                     <span>Verified</span>
                   </span>
 
                   <button
                     onClick={() => handleOpenEditModal(dept)}
-                    className="p-1.5 text-slate-400 hover:text-sky-300 hover:bg-slate-800 rounded-lg transition"
+                    className="p-1.5 text-slate-400 hover:text-sky-700 hover:bg-slate-100 rounded-lg transition"
                     title="Edit Authority"
                   >
                     <Pencil className="w-3.5 h-3.5" />
@@ -267,7 +267,7 @@ export const AdminDepartmentsPage: React.FC = () => {
 
                   <button
                     onClick={() => handleOpenDeleteModal(dept)}
-                    className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 rounded-lg transition"
+                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
                     title="Delete Authority"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -277,38 +277,38 @@ export const AdminDepartmentsPage: React.FC = () => {
 
               <div>
                 <CardTitle className="text-base">{dept.name}</CardTitle>
-                {dept.name_si && <p className="text-xs font-sinhala text-slate-400 mt-0.5">{dept.name_si}</p>}
+                {dept.name_si && <p className="text-xs font-sinhala text-slate-500 mt-0.5">{dept.name_si}</p>}
                 {dept.ministry && <p className="text-[10px] text-slate-500 uppercase tracking-wider mt-1">{dept.ministry}</p>}
               </div>
 
-              <p className="text-xs text-slate-300 line-clamp-3 leading-relaxed">
+              <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
                 {dept.description}
               </p>
             </CardHeader>
 
             <CardContent className="space-y-4 pt-0">
               {/* Statutory Jurisdiction Box */}
-              <div className="p-2.5 bg-slate-950/60 rounded-lg border border-slate-800 text-xs space-y-1">
+              <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-1">
                 <span className="text-[10px] uppercase font-bold text-slate-500">Legal Jurisdiction</span>
-                <p className="text-[11px] text-slate-300 font-mono line-clamp-2">{dept.jurisdiction}</p>
+                <p className="text-[11px] text-slate-700 font-mono line-clamp-2">{dept.jurisdiction}</p>
               </div>
 
               {/* Contact Information & SLA */}
               <div className="space-y-1.5 text-xs">
                 {(dept.official_phone || dept.hotline) && (
-                  <div className="flex items-center space-x-2 text-slate-300">
-                    <Phone className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <div className="flex items-center space-x-2 text-slate-700">
+                    <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <span>Hotline: {dept.hotline || dept.official_phone}</span>
                   </div>
                 )}
                 {(dept.official_email || dept.contact_email) && (
-                  <div className="flex items-center space-x-2 text-slate-300">
-                    <Mail className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <div className="flex items-center space-x-2 text-slate-700">
+                    <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <span className="font-mono text-[11px] truncate">{dept.official_email || dept.contact_email}</span>
                   </div>
                 )}
-                <div className="flex items-center space-x-2 text-slate-400">
-                  <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <div className="flex items-center space-x-2 text-slate-500">
+                  <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <span>Response SLA: {dept.response_sla_hours || 48} hours</span>
                 </div>
               </div>
@@ -317,7 +317,7 @@ export const AdminDepartmentsPage: React.FC = () => {
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full text-sky-400 hover:text-white hover:bg-sky-950/40 border-sky-800/60"
+                className="w-full text-sky-700 hover:text-sky-900 hover:bg-sky-50 border-sky-200"
                 onClick={() => handleFilterDepartment(dept.id)}
               >
                 <Filter className="w-3.5 h-3.5 mr-1.5" />
@@ -331,19 +331,19 @@ export const AdminDepartmentsPage: React.FC = () => {
 
       {/* Add / Edit Department Modal Dialog */}
       {isFormModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden my-8">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm overflow-y-auto">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden my-8">
             {/* Modal Header */}
-            <div className="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/50">
+            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div className="flex items-center space-x-3">
-                <div className="p-2 bg-sky-950/80 border border-sky-800/60 rounded-xl text-sky-400">
+                <div className="p-2 bg-sky-50 border border-sky-200 rounded-xl text-sky-600">
                   <Building2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-white">
+                  <h3 className="text-lg font-bold text-slate-900">
                     {isEditing ? `Edit Authority: ${formData.id.toUpperCase()}` : 'Register New Statutory Authority'}
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-500">
                     {isEditing
                       ? 'Update department mandate, official contacts, and legal jurisdiction.'
                       : 'Add a new public department or ministry to the national routing registry.'}
@@ -352,7 +352,7 @@ export const AdminDepartmentsPage: React.FC = () => {
               </div>
               <button
                 onClick={() => setIsFormModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition"
+                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -361,8 +361,8 @@ export const AdminDepartmentsPage: React.FC = () => {
             {/* Modal Body */}
             <form onSubmit={handleFormSubmit} className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
               {formError && (
-                <div className="p-3 bg-rose-950/60 border border-rose-800 rounded-xl text-rose-300 flex items-center space-x-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 flex items-center space-x-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
                   <span>{formError}</span>
                 </div>
               )}
@@ -370,14 +370,14 @@ export const AdminDepartmentsPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Department Code / ID */}
                 <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Authority ID / Code *</label>
+                  <label className="block text-slate-700 font-semibold mb-1">Authority ID / Code *</label>
                   <input
                     type="text"
                     value={formData.id}
                     disabled={isEditing}
                     onChange={(e) => setFormData({ ...formData, id: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') })}
                     placeholder="e.g. rda, nwsdb, ceb"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono placeholder:text-slate-600 focus:outline-none focus:border-sky-500 disabled:opacity-50"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono placeholder:text-slate-400 focus:outline-none focus:border-sky-500 disabled:opacity-50"
                     required
                   />
                   <span className="text-[10px] text-slate-500 mt-0.5 block">Unique slug for routing engine (e.g. sl_police)</span>
@@ -385,109 +385,109 @@ export const AdminDepartmentsPage: React.FC = () => {
 
                 {/* Category */}
                 <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Category</label>
+                  <label className="block text-slate-700 font-semibold mb-1">Category</label>
                   <input
                     type="text"
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                     placeholder="e.g. Road Infrastructure, Water & Sanitation"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder:text-slate-600 focus:outline-none focus:border-sky-500"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                   />
                 </div>
 
                 {/* English Name */}
                 <div className="sm:col-span-2">
-                  <label className="block text-slate-400 font-semibold mb-1">Authority Name (English) *</label>
+                  <label className="block text-slate-700 font-semibold mb-1">Authority Name (English) *</label>
                   <input
                     type="text"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder="e.g. Road Development Authority (RDA)"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder:text-slate-600 focus:outline-none focus:border-sky-500"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                     required
                   />
                 </div>
 
                 {/* Sinhala Name */}
                 <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Authority Name (Sinhala)</label>
+                  <label className="block text-slate-700 font-semibold mb-1">Authority Name (Sinhala)</label>
                   <input
                     type="text"
                     value={formData.name_si}
                     onChange={(e) => setFormData({ ...formData, name_si: e.target.value })}
                     placeholder="e.g. මාර්ග සංවර්ධන අධිකාරිය"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-sinhala placeholder:text-slate-600 focus:outline-none focus:border-sky-500"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-sinhala placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                   />
                 </div>
 
                 {/* Ministry */}
                 <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Ministry / Parent Body</label>
+                  <label className="block text-slate-700 font-semibold mb-1">Ministry / Parent Body</label>
                   <input
                     type="text"
                     value={formData.ministry}
                     onChange={(e) => setFormData({ ...formData, ministry: e.target.value })}
                     placeholder="e.g. Ministry of Transport and Highways"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder:text-slate-600 focus:outline-none focus:border-sky-500"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                   />
                 </div>
 
                 {/* Hotline */}
                 <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Emergency Hotline</label>
+                  <label className="block text-slate-700 font-semibold mb-1">Emergency Hotline</label>
                   <input
                     type="text"
                     value={formData.hotline}
                     onChange={(e) => setFormData({ ...formData, hotline: e.target.value })}
                     placeholder="e.g. 1997"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono placeholder:text-slate-600 focus:outline-none focus:border-sky-500"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                   />
                 </div>
 
                 {/* Landline / Phone */}
                 <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Official Telephone</label>
+                  <label className="block text-slate-700 font-semibold mb-1">Official Telephone</label>
                   <input
                     type="text"
                     value={formData.official_phone}
                     onChange={(e) => setFormData({ ...formData, official_phone: e.target.value })}
                     placeholder="e.g. +94 11 2862795"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono placeholder:text-slate-600 focus:outline-none focus:border-sky-500"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                   />
                 </div>
 
                 {/* Official Email */}
                 <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Official Contact Email</label>
+                  <label className="block text-slate-700 font-semibold mb-1">Official Contact Email</label>
                   <input
                     type="email"
                     value={formData.official_email}
                     onChange={(e) => setFormData({ ...formData, official_email: e.target.value })}
                     placeholder="e.g. info@rda.gov.lk"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono placeholder:text-slate-600 focus:outline-none focus:border-sky-500"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                   />
                 </div>
 
                 {/* Website */}
                 <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Official Website</label>
+                  <label className="block text-slate-700 font-semibold mb-1">Official Website</label>
                   <input
                     type="text"
                     value={formData.official_website}
                     onChange={(e) => setFormData({ ...formData, official_website: e.target.value })}
                     placeholder="e.g. https://www.rda.gov.lk"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder:text-slate-600 focus:outline-none focus:border-sky-500"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                   />
                 </div>
 
                 {/* Response SLA */}
                 <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Response SLA (Hours)</label>
+                  <label className="block text-slate-700 font-semibold mb-1">Response SLA (Hours)</label>
                   <input
                     type="number"
                     value={formData.response_sla_hours}
                     onChange={(e) => setFormData({ ...formData, response_sla_hours: parseInt(e.target.value) || 24 })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono placeholder:text-slate-600 focus:outline-none focus:border-sky-500"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                     min={1}
                     max={168}
                   />
@@ -495,32 +495,32 @@ export const AdminDepartmentsPage: React.FC = () => {
 
                 {/* Legal Jurisdiction */}
                 <div className="sm:col-span-2">
-                  <label className="block text-slate-400 font-semibold mb-1">Legal Jurisdiction Scope *</label>
+                  <label className="block text-slate-700 font-semibold mb-1">Legal Jurisdiction Scope *</label>
                   <textarea
                     rows={2}
                     value={formData.jurisdiction}
                     onChange={(e) => setFormData({ ...formData, jurisdiction: e.target.value })}
                     placeholder="e.g. Class A (National Arterial Highways) and Class B (Major Roads) across Sri Lanka"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder:text-slate-600 focus:outline-none focus:border-sky-500 leading-relaxed"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500 leading-relaxed"
                     required
                   />
                 </div>
 
                 {/* Description */}
                 <div className="sm:col-span-2">
-                  <label className="block text-slate-400 font-semibold mb-1">Statutory Mandate & Description</label>
+                  <label className="block text-slate-700 font-semibold mb-1">Statutory Mandate & Description</label>
                   <textarea
                     rows={3}
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     placeholder="Detailed statutory role, responsibilities, and remediation scope..."
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder:text-slate-600 focus:outline-none focus:border-sky-500 leading-relaxed"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500 leading-relaxed"
                   />
                 </div>
               </div>
 
               {/* Modal Footer Actions */}
-              <div className="pt-4 border-t border-slate-800 flex items-center justify-end space-x-3">
+              <div className="pt-4 border-t border-slate-200 flex items-center justify-end space-x-3">
                 <Button
                   type="button"
                   variant="outline"
@@ -548,20 +548,20 @@ export const AdminDepartmentsPage: React.FC = () => {
 
       {/* Delete Confirmation Modal Dialog */}
       {isDeleteModalOpen && deletingDept && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center space-x-3">
-              <div className="p-2.5 bg-rose-950/80 border border-rose-800/60 rounded-xl text-rose-400">
+              <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-600">
                 <AlertTriangle className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white">Delete Statutory Authority?</h3>
-                <p className="text-xs text-slate-400">This action will remove the department from the civic registry.</p>
+                <h3 className="text-base font-bold text-slate-900">Delete Statutory Authority?</h3>
+                <p className="text-xs text-slate-500">This action will remove the department from the civic registry.</p>
               </div>
             </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-              Are you sure you want to delete <strong className="text-white">{deletingDept.name}</strong> (<span className="font-mono text-sky-400">{deletingDept.id.toUpperCase()}</span>)?
+            <p className="text-xs text-slate-700 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-200">
+              Are you sure you want to delete <strong className="text-slate-900">{deletingDept.name}</strong> (<span className="font-mono text-sky-600">{deletingDept.id.toUpperCase()}</span>)?
               This will also impact citizen incident routing and emergency hotlines referencing this authority.
             </p>
 

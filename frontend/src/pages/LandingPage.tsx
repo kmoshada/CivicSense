@@ -199,12 +199,12 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Supported Authorities */}
-      <section className="bg-slate-900 text-white py-16">
+      <section className="bg-slate-50 text-slate-900 py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="text-center space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-teal-400">Integrated Public Ecosystem</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-teal-700">Integrated Public Ecosystem</span>
             <h2 className="text-3xl font-bold tracking-tight">Direct Statutory Escalation Channels</h2>
-            <p className="text-xs text-slate-400 max-w-lg mx-auto">
+            <p className="text-xs text-slate-600 max-w-lg mx-auto">
               Structured correspondence and digital handoffs formatted to match statutory requirements.
             </p>
           </div>
@@ -212,17 +212,17 @@ export const LandingPage: React.FC = () => {
           {isLoadingDepts ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
               {[1, 2, 3, 4, 5, 6].map((i) => (
-                <div key={i} className="p-4 rounded-xl bg-slate-800/50 border border-slate-700/50 animate-pulse h-28 space-y-2">
-                  <div className="h-5 bg-slate-700 rounded w-12"></div>
-                  <div className="h-3 bg-slate-700/70 rounded w-20"></div>
-                  <div className="h-3 bg-slate-700/50 rounded w-16 mt-2"></div>
+                <div key={i} className="p-4 rounded-xl bg-white border border-slate-200 animate-pulse h-28 space-y-2">
+                  <div className="h-5 bg-slate-200 rounded w-12"></div>
+                  <div className="h-3 bg-slate-200/70 rounded w-20"></div>
+                  <div className="h-3 bg-slate-200/50 rounded w-16 mt-2"></div>
                 </div>
               ))}
             </div>
           ) : departments.length === 0 ? (
-            <div className="text-center py-8 text-xs text-slate-400">
+            <div className="text-center py-8 text-xs text-slate-500">
               <p>No statutory authorities currently listed.</p>
-              <Button variant="outline" size="sm" onClick={loadData} className="mt-3 text-xs border-slate-700 text-slate-300">
+              <Button variant="outline" size="sm" onClick={loadData} className="mt-3 text-xs border-slate-200 text-slate-700">
                 <RefreshCw className="w-3.5 h-3.5 mr-1" />
                 <span>Retry</span>
               </Button>
@@ -230,10 +230,10 @@ export const LandingPage: React.FC = () => {
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
               {departments.slice(0, 6).map((d) => (
-                <div key={d.id} className="p-4 rounded-xl bg-slate-800/80 border border-slate-700 hover:border-teal-500/50 transition">
-                  <span className="text-lg font-black text-teal-400">{d.id.toUpperCase()}</span>
-                  <p className="text-[11px] text-slate-300 font-medium truncate mt-1" title={d.name}>{d.name}</p>
-                  <p className="text-[10px] text-slate-400 mt-2 font-mono">
+                <div key={d.id} className="p-4 rounded-xl bg-white border border-slate-200 hover:border-teal-300 transition shadow-sm">
+                  <span className="text-lg font-black text-teal-700">{d.id.toUpperCase()}</span>
+                  <p className="text-[11px] text-slate-700 font-medium truncate mt-1" title={d.name}>{d.name}</p>
+                  <p className="text-[10px] text-slate-500 mt-2 font-mono">
                     Hotline: {d.hotline || d.official_phone || d.phone || '1910'}
                   </p>
                 </div>
@@ -244,7 +244,7 @@ export const LandingPage: React.FC = () => {
           <div className="text-center pt-2">
             <Link
               to="/departments"
-              className="text-xs text-teal-400 hover:text-teal-300 font-medium inline-flex items-center space-x-1"
+              className="text-xs text-teal-700 hover:text-teal-800 font-medium inline-flex items-center space-x-1"
             >
               <span>Explore full statutory department directory</span>
               <ArrowRight className="w-3.5 h-3.5 ml-1" />

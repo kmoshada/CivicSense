@@ -131,7 +131,7 @@ export const AdminLoginPage: React.FC = () => {
               <Button
                 type="submit"
                 disabled={submitting}
-                className="w-full bg-slate-900 hover:bg-slate-800 text-white font-medium py-2 text-xs sm:text-sm rounded-xl"
+                className="w-full bg-sky-600 hover:bg-sky-500 text-white font-medium py-2 text-xs sm:text-sm rounded-xl"
               >
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Authorize & Sign In'}
               </Button>

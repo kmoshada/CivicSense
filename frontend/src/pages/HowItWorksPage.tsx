@@ -256,7 +256,7 @@ export const HowItWorksPage: React.FC = () => {
             </Button>
           </Link>
           <Link to={jurisdictionsPath}>
-            <Button variant="outline" size="lg" className="text-xs font-semibold py-2.5 px-6 border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700 hover:text-white">
+            <Button variant="outline" size="lg" className="text-xs font-semibold py-2.5 px-6 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900">
               <span>View Statutory Rules</span>
             </Button>
           </Link>

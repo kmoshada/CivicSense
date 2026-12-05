@@ -99,27 +99,27 @@ export const DashboardLayout: React.FC = () => {
       <aside
         className={`${
           isCollapsed ? 'w-20' : 'w-64'
-        } bg-slate-900 text-slate-300 flex flex-col shrink-0 border-r border-slate-800 h-screen sticky top-0 overflow-hidden select-none z-20 transition-all duration-300 ease-in-out`}
+        } bg-white text-slate-700 flex flex-col shrink-0 border-r border-slate-200 h-screen sticky top-0 overflow-hidden select-none z-20 transition-all duration-300 ease-in-out shadow-xs`}
       >
         {/* Brand Header */}
         <div
-          className={`h-16 flex items-center border-b border-slate-800 transition-all ${
+          className={`h-16 flex items-center border-b border-slate-200 transition-all ${
             isCollapsed ? 'justify-center px-2' : 'justify-between px-5'
           }`}
         >
           <Link to="/" className="flex items-center space-x-3 overflow-hidden">
-            <div className="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-tr from-brand-500 to-teal-400 flex items-center justify-center text-white font-extrabold text-sm shadow-sm">
+            <div className="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-tr from-brand-600 to-teal-500 flex items-center justify-center text-white font-extrabold text-sm shadow-sm">
               CS
             </div>
             {!isCollapsed && (
               <div className="transition-opacity duration-200">
                 <div className="flex items-center space-x-1.5">
-                  <span className="font-bold text-white text-sm tracking-tight">CivicSense</span>
-                  <span className="text-[10px] font-bold px-1.5 py-0.2 bg-teal-500/20 text-teal-300 rounded border border-teal-500/30">
+                  <span className="font-bold text-slate-900 text-sm tracking-tight">CivicSense</span>
+                  <span className="text-[10px] font-bold px-1.5 py-0.2 bg-teal-50 text-teal-700 rounded border border-teal-200">
                     LK
                   </span>
                 </div>
-                <p className="text-[10px] text-slate-400">Citizen Portal</p>
+                <p className="text-[10px] text-slate-500">Citizen Portal</p>
               </div>
             )}
           </Link>
@@ -130,7 +130,7 @@ export const DashboardLayout: React.FC = () => {
               type="button"
               onClick={toggleSidebar}
               title="Collapse sidebar (Roll in)"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
               aria-label="Collapse sidebar"
             >
               <PanelLeftClose className="w-4 h-4" />
@@ -140,12 +140,12 @@ export const DashboardLayout: React.FC = () => {
 
         {/* Roll Out Toggle when Collapsed */}
         {isCollapsed && (
-          <div className="pt-2 px-2 flex justify-center border-b border-slate-800/60 pb-2">
+          <div className="pt-2 px-2 flex justify-center border-b border-slate-200 pb-2">
             <button
               type="button"
               onClick={toggleSidebar}
               title="Expand sidebar (Roll out)"
-              className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
               aria-label="Expand sidebar"
             >
               <PanelLeftOpen className="w-4 h-4" />
@@ -170,14 +170,14 @@ export const DashboardLayout: React.FC = () => {
                   isActive
                     ? 'bg-brand-600 text-white shadow-sm shadow-brand-500/30'
                     : item.highlight
-                    ? 'bg-brand-950/60 text-brand-300 hover:bg-brand-900/60 border border-brand-800/40'
-                    : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                    ? 'bg-brand-50 text-brand-700 hover:bg-brand-100 border border-brand-200'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
                 <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'space-x-3'}`}>
                   <Icon
                     className={`w-4 h-4 shrink-0 ${
-                      isActive ? 'text-white' : item.highlight ? 'text-brand-400' : 'text-slate-400'
+                      isActive ? 'text-white' : item.highlight ? 'text-brand-600' : 'text-slate-500'
                     }`}
                   />
                   {!isCollapsed && (
@@ -192,9 +192,9 @@ export const DashboardLayout: React.FC = () => {
           })}
 
           {/* Statutory Resources Section */}
-          <div className="pt-3 mt-2 border-t border-slate-800/80">
+          <div className="pt-3 mt-2 border-t border-slate-200">
             {!isCollapsed && (
-              <p className="px-3 text-[10px] font-bold tracking-wider text-slate-500 uppercase mb-2">
+              <p className="px-3 text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-2">
                 Statutory & Help
               </p>
             )}
@@ -212,8 +212,8 @@ export const DashboardLayout: React.FC = () => {
                       isCollapsed ? 'justify-center p-3' : 'justify-between px-3.5 py-2'
                     } ${
                       isActive
-                        ? 'bg-slate-800 text-teal-300 font-bold'
-                        : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                        ? 'bg-slate-100 text-teal-700 font-bold'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                     }`}
                   >
                     <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'space-x-3'}`}>
@@ -231,22 +231,22 @@ export const DashboardLayout: React.FC = () => {
 
         {/* System Health Status Footer */}
         <div
-          className={`border-t border-slate-800 bg-slate-950/40 transition-all ${
+          className={`border-t border-slate-200 bg-slate-50 transition-all ${
             isCollapsed ? 'p-3 flex flex-col items-center justify-center space-y-2' : 'p-3.5 space-y-2 text-xs'
           }`}
         >
           {!isCollapsed ? (
             <>
               <div className="flex items-center justify-between text-[11px]">
-                <span className="text-slate-400 flex items-center space-x-1.5">
+                <span className="text-slate-500 flex items-center space-x-1.5">
                   <Cpu className="w-3.5 h-3.5 text-slate-400" />
                   <span>Backend Engine</span>
                 </span>
                 <span
                   className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${
                     health?.status === 'healthy'
-                      ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
-                      : 'bg-slate-800 text-slate-400'
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : 'bg-slate-200 text-slate-600'
                   }`}
                 >
                   {health?.status === 'healthy' ? 'Online' : 'Connecting'}
@@ -255,7 +255,7 @@ export const DashboardLayout: React.FC = () => {
 
               <div className="text-[10px] text-slate-500 flex justify-between">
                 <span>Gemini Vision</span>
-                <span className={health?.gemini_configured ? 'text-emerald-400 font-medium' : 'text-slate-400'}>
+                <span className={health?.gemini_configured ? 'text-emerald-600 font-medium' : 'text-slate-400'}>
                   {health?.gemini_configured ? 'Active' : 'Unconfigured'}
                 </span>
               </div>
@@ -271,7 +271,7 @@ export const DashboardLayout: React.FC = () => {
                 <Cpu className="w-4 h-4 text-slate-400" />
                 <span
                   className={`absolute -top-1 -right-1 w-2 h-2 rounded-full ${
-                    health?.status === 'healthy' ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'
+                    health?.status === 'healthy' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
                   }`}
                 />
               </div>

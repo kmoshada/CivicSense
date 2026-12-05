@@ -13,9 +13,9 @@ export const CitizenProtectedRoute: React.FC<CitizenProtectedRouteProps> = ({ ch
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center space-y-4 text-slate-300">
-        <Loader2 className="w-8 h-8 animate-spin text-sky-400" />
-        <p className="text-sm font-medium font-mono text-slate-400">Verifying citizen credentials...</p>
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center space-y-4 text-slate-600">
+        <Loader2 className="w-8 h-8 animate-spin text-sky-600" />
+        <p className="text-sm font-medium font-mono text-slate-500">Verifying citizen credentials...</p>
       </div>
     );
   }

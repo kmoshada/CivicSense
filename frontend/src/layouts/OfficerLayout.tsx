@@ -8,12 +8,9 @@ import {
   Settings,
   LogOut,
   ShieldCheck,
-  Scale,
   PanelLeftClose,
   PanelLeftOpen,
   ExternalLink,
-  ChevronRight,
-  Shield
 } from 'lucide-react';
 import { useOfficerAuth } from '../contexts/OfficerAuthContext';
 import { useToast } from '../contexts/ToastContext';
@@ -57,42 +54,42 @@ export const OfficerLayout: React.FC = () => {
   };
 
   return (
-    <div className="h-screen flex bg-slate-950 text-slate-100 font-sans overflow-hidden">
+    <div className="h-screen flex bg-slate-50 text-slate-800 font-sans overflow-hidden">
       {/* Officer Sidebar */}
       <aside
         className={`${
           isCollapsed ? 'w-20' : 'w-64'
-        } bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 h-screen sticky top-0 overflow-hidden select-none z-20 transition-all duration-300 ease-in-out`}
+        } bg-white border-r border-slate-200 flex flex-col shrink-0 h-screen sticky top-0 overflow-hidden select-none z-20 transition-all duration-300 ease-in-out`}
       >
         {/* Brand Header */}
         <div
-          className={`h-16 flex items-center border-b border-slate-800 bg-slate-950/40 transition-all ${
+          className={`h-16 flex items-center border-b border-slate-200 bg-white transition-all ${
             isCollapsed ? 'justify-center px-2' : 'justify-between px-5'
           }`}
         >
           {!isCollapsed ? (
             <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-sky-500 to-emerald-500 flex items-center justify-center text-slate-950 shadow-md shadow-sky-500/20">
+              <div className="w-8 h-8 rounded-xl bg-sky-600 flex items-center justify-center text-white shadow-sm">
                 <ShieldCheck className="w-5 h-5 font-black" />
               </div>
               <div>
-                <span className="font-black text-sm tracking-tight text-white block leading-none">
+                <span className="font-bold text-sm tracking-tight text-slate-900 block leading-none">
                   CivicSense
                 </span>
-                <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-400">
+                <span className="text-[10px] uppercase font-bold tracking-wider text-sky-600">
                   Officer RBAC
                 </span>
               </div>
             </div>
           ) : (
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-emerald-500 flex items-center justify-center text-slate-950 shadow-md">
+            <div className="w-9 h-9 rounded-xl bg-sky-600 flex items-center justify-center text-white shadow-sm">
               <ShieldCheck className="w-5 h-5 font-black" />
             </div>
           )}
 
           <button
             onClick={toggleSidebar}
-            className={`p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors ${
+            className={`p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors ${
               isCollapsed ? 'mt-0' : ''
             }`}
             title={isCollapsed ? 'Expand Officer Sidebar' : 'Collapse Officer Sidebar'}
@@ -104,16 +101,16 @@ export const OfficerLayout: React.FC = () => {
 
         {/* Officer Active Badge */}
         {!isCollapsed && officer && (
-          <div className="px-4 py-3 mx-3 my-2 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-1">
+          <div className="px-4 py-3 mx-3 my-2 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
             <div className="flex items-center space-x-2">
-              <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-xs font-bold text-white truncate">{officer.name}</span>
+              <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="text-xs font-bold text-slate-900 truncate">{officer.name}</span>
             </div>
-            <p className="text-[10px] text-sky-400 font-mono truncate">
+            <p className="text-[11px] text-sky-700 font-medium truncate">
               {officer.department_name || 'Cross-Agency Triage'}
             </p>
             <div className="flex items-center justify-between pt-1">
-              <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono uppercase">
+              <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-mono uppercase font-semibold">
                 {officer.role}
               </span>
               <span className="text-[9px] text-slate-500 font-mono">
@@ -136,12 +133,12 @@ export const OfficerLayout: React.FC = () => {
                   isCollapsed ? 'justify-center px-0' : 'justify-start px-3'
                 } py-2.5 rounded-xl text-xs font-semibold transition-all group ${
                   active
-                    ? 'bg-sky-600 text-white shadow-lg shadow-sky-600/30'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    ? 'bg-sky-50 text-sky-700 font-bold border border-sky-100 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
                 }`}
                 title={isCollapsed ? item.label : undefined}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-400 group-hover:text-white'}`} />
+                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-sky-600' : 'text-slate-400 group-hover:text-slate-700'}`} />
                 {!isCollapsed && <span className="ml-3 truncate">{item.label}</span>}
               </Link>
             );
@@ -149,12 +146,12 @@ export const OfficerLayout: React.FC = () => {
         </nav>
 
         {/* Footer actions */}
-        <div className="p-3 border-t border-slate-800/80 space-y-1 bg-slate-950/30">
+        <div className="p-3 border-t border-slate-200 space-y-1 bg-white">
           <a
             href="/"
             className={`flex items-center ${
               isCollapsed ? 'justify-center px-0' : 'justify-start px-3'
-            } py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition`}
+            } py-2 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition`}
             title={isCollapsed ? 'Citizen Portal' : undefined}
           >
             <ExternalLink className="w-4 h-4 shrink-0 text-slate-400" />
@@ -165,7 +162,7 @@ export const OfficerLayout: React.FC = () => {
             onClick={handleLogout}
             className={`w-full flex items-center ${
               isCollapsed ? 'justify-center px-0' : 'justify-start px-3'
-            } py-2 rounded-xl text-xs font-medium text-rose-400 hover:bg-rose-950/40 transition`}
+            } py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 transition`}
             title={isCollapsed ? 'Sign Out' : undefined}
           >
             <LogOut className="w-4 h-4 shrink-0" />
@@ -177,27 +174,27 @@ export const OfficerLayout: React.FC = () => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
         {/* Top Header */}
-        <header className="h-16 border-b border-slate-800 bg-slate-900/60 backdrop-blur px-6 flex items-center justify-between shrink-0">
+        <header className="h-16 border-b border-slate-200 bg-white px-6 flex items-center justify-between shrink-0">
           <div className="flex items-center space-x-2 text-xs">
             <span className="text-slate-400">CivicSense</span>
-            <span className="text-slate-600">/</span>
-            <span className="text-slate-300 font-medium">Public Authority Officer Console</span>
-            <span className="text-slate-600">/</span>
-            <span className="text-sky-400 font-bold capitalize">
+            <span className="text-slate-300">/</span>
+            <span className="text-slate-600 font-medium">Public Authority Officer Console</span>
+            <span className="text-slate-300">/</span>
+            <span className="text-sky-600 font-bold capitalize">
               {location.pathname.replace('/officer/', '').replace('-', ' ') || 'Dashboard'}
             </span>
           </div>
 
           <div className="flex items-center space-x-3">
-            <div className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-emerald-950/80 border border-emerald-800 text-emerald-300 text-[11px] font-mono">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <div className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-mono font-medium">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
               <span>Statutory Mandate Active</span>
             </div>
           </div>
         </header>
 
         {/* Scrollable Page Body */}
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-6 bg-slate-50">
           <Outlet />
         </main>
       </div>

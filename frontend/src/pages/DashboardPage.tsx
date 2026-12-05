@@ -193,27 +193,27 @@ export const DashboardPage: React.FC = () => {
 
         {/* Quick Statutory Reference (4 cols) */}
         <div className="lg:col-span-4 space-y-4">
-          <Card className="bg-gradient-to-br from-slate-900 to-indigo-950 text-white border-0">
+          <Card className="bg-gradient-to-br from-sky-50 to-indigo-50 text-slate-800 border border-slate-200">
             <CardHeader>
-              <div className="flex items-center space-x-2 text-teal-400 text-xs font-bold uppercase tracking-wider">
+              <div className="flex items-center space-x-2 text-teal-700 text-xs font-bold uppercase tracking-wider">
                 <ShieldCheck className="w-4 h-4" />
                 <span>Statutory Routing Rules</span>
               </div>
-              <CardTitle className="text-white text-base">Jurisdiction Reference</CardTitle>
+              <CardTitle className="text-slate-900 text-base">Jurisdiction Reference</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3 text-xs text-slate-300">
-              <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700/60 space-y-1">
-                <span className="font-bold text-teal-300">Road Development Authority (RDA)</span>
+            <CardContent className="space-y-3 text-xs text-slate-600">
+              <div className="p-3 bg-white/80 rounded-xl border border-slate-200 space-y-1">
+                <span className="font-bold text-teal-700">Road Development Authority (RDA)</span>
                 <p className="text-[11px]">Sole statutory power over Class A & B National Arterial Highways (e.g. Galle Road Route A2).</p>
               </div>
 
-              <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700/60 space-y-1">
-                <span className="font-bold text-purple-300">NWSDB Water Meter Rule</span>
+              <div className="p-3 bg-white/80 rounded-xl border border-slate-200 space-y-1">
+                <span className="font-bold text-purple-700">NWSDB Water Meter Rule</span>
                 <p className="text-[11px]">NWSDB repairs public distribution pipes up to the water meter boundary. Internal home leaks are classified as private cases.</p>
               </div>
 
-              <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700/60 space-y-1">
-                <span className="font-bold text-sky-300">Municipal Councils (CMC)</span>
+              <div className="p-3 bg-white/80 rounded-xl border border-slate-200 space-y-1">
+                <span className="font-bold text-sky-700">Municipal Councils (CMC)</span>
                 <p className="text-[11px]">Governs local ward avenues, by-roads, municipal drains, and neighborhood streetlights.</p>
               </div>
             </CardContent>

@@ -14,34 +14,34 @@ const getToastConfig = (type: ToastType) => {
     case 'success':
       return {
         icon: CheckCircle2,
-        bgClass: 'bg-slate-900/95 border-emerald-500/80 text-emerald-100 shadow-emerald-950/60',
-        iconClass: 'text-emerald-400 bg-emerald-950/80 border border-emerald-800/60',
-        titleClass: 'text-emerald-300 font-bold',
+        bgClass: 'bg-white border-emerald-300 text-slate-800 shadow-lg',
+        iconClass: 'text-emerald-600 bg-emerald-50 border border-emerald-200',
+        titleClass: 'text-emerald-800 font-bold',
         defaultTitle: 'Authority Action Successful',
       };
     case 'error':
       return {
         icon: AlertCircle,
-        bgClass: 'bg-slate-900/95 border-rose-500/80 text-rose-100 shadow-rose-950/60',
-        iconClass: 'text-rose-400 bg-rose-950/80 border border-rose-800/60',
-        titleClass: 'text-rose-300 font-bold',
+        bgClass: 'bg-white border-rose-300 text-slate-800 shadow-lg',
+        iconClass: 'text-rose-600 bg-rose-50 border border-rose-200',
+        titleClass: 'text-rose-800 font-bold',
         defaultTitle: 'Authority Error',
       };
     case 'warning':
       return {
         icon: AlertTriangle,
-        bgClass: 'bg-slate-900/95 border-amber-500/80 text-amber-100 shadow-amber-950/60',
-        iconClass: 'text-amber-400 bg-amber-950/80 border border-amber-800/60',
-        titleClass: 'text-amber-300 font-bold',
+        bgClass: 'bg-white border-amber-300 text-slate-800 shadow-lg',
+        iconClass: 'text-amber-600 bg-amber-50 border border-amber-200',
+        titleClass: 'text-amber-800 font-bold',
         defaultTitle: 'Authority Notice',
       };
     case 'info':
     default:
       return {
         icon: Info,
-        bgClass: 'bg-slate-900/95 border-sky-500/80 text-slate-100 shadow-sky-950/60',
-        iconClass: 'text-sky-400 bg-sky-950/80 border border-sky-800/60',
-        titleClass: 'text-sky-300 font-bold',
+        bgClass: 'bg-white border-sky-300 text-slate-800 shadow-lg',
+        iconClass: 'text-sky-600 bg-sky-50 border border-sky-200',
+        titleClass: 'text-sky-800 font-bold',
         defaultTitle: 'System Notification',
       };
   }
@@ -68,7 +68,7 @@ export const ToastElement: React.FC<{ toast: ToastItem; onDismiss: (id: string) 
         <h4 className={`text-xs ${config.titleClass}`}>
           {toast.title || config.defaultTitle}
         </h4>
-        <p className="text-xs leading-relaxed text-slate-200 break-words font-medium">
+        <p className="text-xs leading-relaxed text-slate-600 break-words font-medium">
           {toast.message}
         </p>
 
@@ -79,10 +79,10 @@ export const ToastElement: React.FC<{ toast: ToastItem; onDismiss: (id: string) 
               toast.action?.onClick();
               onDismiss(toast.id);
             }}
-            className="mt-2 inline-flex items-center space-x-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-100 border border-slate-700 transition"
+            className="mt-2 inline-flex items-center space-x-1 px-2.5 py-1 rounded bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 border border-slate-200 transition"
           >
             <span>{toast.action.label}</span>
-            <ExternalLink className="w-3 h-3 text-slate-400" />
+            <ExternalLink className="w-3 h-3 text-slate-500" />
           </button>
         )}
       </div>
@@ -91,7 +91,7 @@ export const ToastElement: React.FC<{ toast: ToastItem; onDismiss: (id: string) 
         type="button"
         onClick={() => onDismiss(toast.id)}
         aria-label="Dismiss notification"
-        className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition shrink-0"
+        className="p-1 rounded-md text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition shrink-0"
       >
         <X className="w-3.5 h-3.5" />
       </button>

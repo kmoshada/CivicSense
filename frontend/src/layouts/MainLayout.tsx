@@ -252,47 +252,47 @@ export const MainLayout: React.FC = () => {
       </main>
 
       {/* Footer */}
-      <footer className="bg-slate-900 text-slate-400 py-12 border-t border-slate-800 text-xs">
+      <footer className="bg-slate-50 text-slate-600 py-12 border-t border-slate-200 text-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="space-y-3">
-            <div className="flex items-center space-x-2 text-white font-bold text-base">
-              <div className="w-7 h-7 rounded-lg bg-brand-500 text-white flex items-center justify-center font-black text-xs">CS</div>
+            <div className="flex items-center space-x-2 text-slate-900 font-bold text-base">
+              <div className="w-7 h-7 rounded-lg bg-brand-600 text-white flex items-center justify-center font-black text-xs">CS</div>
               <span>CivicSense Sri Lanka</span>
             </div>
-            <p className="leading-relaxed text-slate-400">
+            <p className="leading-relaxed text-slate-500">
               Eliminating municipal report bouncing through AI-guided statutory jurisdiction verification and asset boundary detection.
             </p>
           </div>
           <div>
-            <h4 className="text-slate-200 font-semibold mb-3">Core Modules</h4>
+            <h4 className="text-slate-900 font-semibold mb-3">Core Modules</h4>
             <ul className="space-y-2">
-              <li><Link to="/officer/login" className="text-sky-400 hover:text-sky-300 font-semibold transition">Statutory Officer Console (RBAC)</Link></li>
-              <li><a href="http://localhost:5174" target="_blank" rel="noopener noreferrer" className="text-amber-400 hover:text-amber-300 font-semibold transition">Platform Admin Portal (5174) &rarr;</a></li>
-              <li><Link to="/report" className="hover:text-white transition">Incident Reporting</Link></li>
-              <li><Link to="/how-it-works" className="hover:text-white transition">How It Works</Link></li>
-              <li><Link to="/track" className="hover:text-white transition">Track Incident Report</Link></li>
-              <li><Link to="/departments" className="hover:text-white transition">Authority Directory (RDA/CMC/NWSDB)</Link></li>
-              <li><Link to="/emergency" className="hover:text-white transition">Emergency Hotlines (119/1990/117)</Link></li>
-              <li><Link to="/analytics" className="hover:text-white transition">Civic Efficiency Metrics</Link></li>
+              <li><Link to="/officer/login" className="text-sky-600 hover:text-sky-700 font-semibold transition">Statutory Officer Console (RBAC)</Link></li>
+              <li><a href="http://localhost:5174" target="_blank" rel="noopener noreferrer" className="text-amber-600 hover:text-amber-700 font-semibold transition">Platform Admin Portal (5174) &rarr;</a></li>
+              <li><Link to="/report" className="hover:text-slate-900 transition">Incident Reporting</Link></li>
+              <li><Link to="/how-it-works" className="hover:text-slate-900 transition">How It Works</Link></li>
+              <li><Link to="/track" className="hover:text-slate-900 transition">Track Incident Report</Link></li>
+              <li><Link to="/departments" className="hover:text-slate-900 transition">Authority Directory (RDA/CMC/NWSDB)</Link></li>
+              <li><Link to="/emergency" className="hover:text-slate-900 transition">Emergency Hotlines (119/1990/117)</Link></li>
+              <li><Link to="/analytics" className="hover:text-slate-900 transition">Civic Efficiency Metrics</Link></li>
             </ul>
           </div>
           <div>
-            <h4 className="text-slate-200 font-semibold mb-3">Statutory Frameworks</h4>
+            <h4 className="text-slate-900 font-semibold mb-3">Statutory Frameworks</h4>
             <ul className="space-y-2">
-              <li><Link to="/jurisdictions" className="hover:text-white transition">RDA Act No. 73 of 1981 (Class A/B)</Link></li>
-              <li><Link to="/jurisdictions" className="hover:text-white transition">NWSDB Act No. 2 of 1974 (Mains)</Link></li>
-              <li><Link to="/jurisdictions" className="hover:text-white transition">Municipal Councils Ordinance No. 29</Link></li>
-              <li><Link to="/jurisdictions" className="hover:text-white transition">Sri Lanka Electricity Act No. 20</Link></li>
-              <li><Link to="/faq" className="hover:text-white transition">RTI Act No. 12 of 2016 Guidance</Link></li>
+              <li><Link to="/jurisdictions" className="hover:text-slate-900 transition">RDA Act No. 73 of 1981 (Class A/B)</Link></li>
+              <li><Link to="/jurisdictions" className="hover:text-slate-900 transition">NWSDB Act No. 2 of 1974 (Mains)</Link></li>
+              <li><Link to="/jurisdictions" className="hover:text-slate-900 transition">Municipal Councils Ordinance No. 29</Link></li>
+              <li><Link to="/jurisdictions" className="hover:text-slate-900 transition">Sri Lanka Electricity Act No. 20</Link></li>
+              <li><Link to="/faq" className="hover:text-slate-900 transition">RTI Act No. 12 of 2016 Guidance</Link></li>
             </ul>
           </div>
           <div>
-            <h4 className="text-slate-200 font-semibold mb-3">System Information</h4>
-            <p className="leading-relaxed">
+            <h4 className="text-slate-900 font-semibold mb-3">System Information</h4>
+            <p className="leading-relaxed text-slate-500">
               Powered by Python FastAPI, Google Gemini Multimodal Vision, and Sri Lanka Gazette Infrastructure Mapping.
             </p>
-            <div className="mt-3 inline-flex items-center space-x-1.5 px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-slate-300">
-              <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <div className="mt-3 inline-flex items-center space-x-1.5 px-2.5 py-1 rounded bg-slate-100 border border-slate-200 text-slate-700">
+              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
               <span>FastAPI Backend Active</span>
             </div>
           </div>

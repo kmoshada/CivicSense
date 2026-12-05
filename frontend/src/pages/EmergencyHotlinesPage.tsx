@@ -260,7 +260,7 @@ export const EmergencyHotlinesPage: React.FC = () => {
               onClick={() => setFilter(cat.id)}
               className={`px-3 py-1.5 rounded-lg font-medium transition ${
                 filter === cat.id
-                  ? 'bg-slate-900 text-white shadow-xs'
+                  ? 'bg-sky-600 text-white shadow-xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -323,9 +323,9 @@ export const EmergencyHotlinesPage: React.FC = () => {
                 <div className="p-4 bg-slate-50 border-t border-slate-100">
                   <a
                     href={`tel:${item.number}`}
-                    className="w-full flex items-center justify-center space-x-2 py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm tracking-wide transition shadow-sm hover:shadow"
+                    className="w-full flex items-center justify-center space-x-2 py-2 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm tracking-wide transition shadow-sm hover:shadow"
                   >
-                    <PhoneCall className="w-4 h-4 text-teal-400 animate-pulse" />
+                    <PhoneCall className="w-4 h-4 text-white animate-pulse" />
                     <span>Dial {item.number}</span>
                   </a>
                 </div>

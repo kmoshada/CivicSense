@@ -32,8 +32,8 @@ const OfficerProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ childr
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center space-y-3 text-slate-400">
-        <Loader2 className="w-8 h-8 animate-spin text-sky-400" />
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center space-y-3 text-slate-600">
+        <Loader2 className="w-8 h-8 animate-spin text-sky-600" />
         <p className="text-xs font-mono">Verifying statutory officer mandate...</p>
       </div>
     );

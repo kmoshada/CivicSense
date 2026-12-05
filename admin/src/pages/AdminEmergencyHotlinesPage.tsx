@@ -158,22 +158,22 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-            <PhoneCall className="w-6 h-6 text-rose-400" />
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2.5">
+            <PhoneCall className="w-6 h-6 text-rose-600" />
             National Emergency Services & Hotlines
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-slate-500 mt-1">
             Authoritative registry of Sri Lankan rapid response hotlines, dispatch services, and utility helplines.
           </p>
         </div>
-        <Button onClick={openCreateModal} className="shrink-0 bg-rose-600 hover:bg-rose-500 text-white flex items-center gap-2">
+        <Button onClick={openCreateModal} className="shrink-0 bg-rose-600 hover:bg-rose-500 text-white flex items-center gap-2 shadow-sm">
           <Plus className="w-4 h-4" />
           Add Emergency Hotline
         </Button>
       </div>
 
       {/* Filter and Search Bar */}
-      <Card className="border-slate-800 bg-slate-900/60 p-4">
+      <Card className="border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
@@ -182,13 +182,13 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
               placeholder="Search by hotline code (e.g. 119, 1990), service name, or operator..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-slate-950/80 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-rose-500"
+              className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-2 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-rose-500"
             />
           </div>
           <select
             value={catFilter}
             onChange={(e) => setCatFilter(e.target.value)}
-            className="bg-slate-950/80 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-rose-500 capitalize"
+            className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-rose-500 capitalize"
           >
             <option value="all">All Service Categories</option>
             <option value="police">Police & Law Enforcement</option>
@@ -203,22 +203,22 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
       </Card>
 
       {/* Hotlines Table */}
-      <Card className="border-slate-800 bg-slate-900/60 overflow-hidden">
+      <Card className="border-slate-200 bg-white shadow-sm overflow-hidden">
         {loading ? (
-          <div className="py-16 flex flex-col items-center justify-center space-y-3 text-slate-400">
-            <Loader2 className="w-8 h-8 animate-spin text-rose-400" />
+          <div className="py-16 flex flex-col items-center justify-center space-y-3 text-slate-500">
+            <Loader2 className="w-8 h-8 animate-spin text-rose-600" />
             <p className="text-sm font-mono">Loading emergency hotlines database...</p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="py-16 text-center text-slate-400 space-y-2">
-            <AlertCircle className="w-8 h-8 text-slate-500 mx-auto" />
-            <p className="font-semibold text-slate-300">No matching hotlines found</p>
-            <p className="text-xs text-slate-500">Try adjusting your filters or register a new rapid response line.</p>
+          <div className="py-16 text-center text-slate-500 space-y-2">
+            <AlertCircle className="w-8 h-8 text-slate-400 mx-auto" />
+            <p className="font-semibold text-slate-700">No matching hotlines found</p>
+            <p className="text-xs text-slate-400">Try adjusting your filters or register a new rapid response line.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-300">
-              <thead className="bg-slate-950/60 text-xs uppercase tracking-wider text-slate-400 border-b border-slate-800">
+            <table className="w-full text-left text-sm text-slate-700">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 border-b border-slate-200">
                 <tr>
                   <th className="px-4 py-3">Hotline Code</th>
                   <th className="px-4 py-3">Service Name</th>
@@ -229,24 +229,24 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 font-sans">
+              <tbody className="divide-y divide-slate-100 font-sans">
                 {filtered.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-800/40 transition">
+                  <tr key={item.id} className="hover:bg-slate-50 transition">
                     <td className="px-4 py-3.5">
-                      <div className="font-mono text-base font-bold text-rose-400 flex items-center gap-1.5">
-                        <Phone className="w-4 h-4 text-rose-500" />
+                      <div className="font-mono text-base font-bold text-rose-600 flex items-center gap-1.5">
+                        <Phone className="w-4 h-4 text-rose-600" />
                         {item.short_code}
                       </div>
                       {item.alternate_numbers && item.alternate_numbers.length > 0 && (
-                        <div className="text-[11px] text-slate-400 mt-0.5">
+                        <div className="text-[11px] text-slate-500 mt-0.5">
                           Alt: {item.alternate_numbers.join(', ')}
                         </div>
                       )}
                     </td>
                     <td className="px-4 py-3.5">
-                      <div className="font-semibold text-slate-100">{item.name}</div>
+                      <div className="font-semibold text-slate-900">{item.name}</div>
                       {(item.name_si || item.name_ta) && (
-                        <div className="text-xs text-slate-400 mt-0.5">
+                        <div className="text-xs text-slate-500 mt-0.5">
                           {item.name_si} {item.name_ta ? `• ${item.name_ta}` : ''}
                         </div>
                       )}
@@ -255,23 +255,23 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
                       )}
                     </td>
                     <td className="px-4 py-3.5 capitalize">
-                      <Badge variant="outline" className="text-[11px] border-slate-700 bg-slate-950/60">
+                      <Badge variant="outline" className="text-[11px] border-slate-200 bg-slate-100 text-slate-700">
                         {item.category.replace('_', ' ')}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3.5 text-xs text-slate-300">
+                    <td className="px-4 py-3.5 text-xs text-slate-700">
                       <div>{item.operator}</div>
-                      <div className="text-[10px] text-slate-500 mt-0.5">{item.jurisdiction_scope}</div>
+                      <div className="text-[10px] text-slate-400 mt-0.5">{item.jurisdiction_scope}</div>
                     </td>
                     <td className="px-4 py-3.5">
                       <div className="flex flex-wrap gap-1">
                         {item.is_toll_free && (
-                          <span className="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded">
+                          <span className="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded">
                             Toll-Free
                           </span>
                         )}
                         {item.available_24_7 && (
-                          <span className="text-[10px] bg-sky-500/10 text-sky-400 border border-sky-500/20 px-1.5 py-0.5 rounded flex items-center gap-0.5">
+                          <span className="text-[10px] bg-sky-50 text-sky-700 border border-sky-200 px-1.5 py-0.5 rounded flex items-center gap-0.5">
                             <Clock className="w-2.5 h-2.5" /> 24/7
                           </span>
                         )}
@@ -280,11 +280,11 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
                     <td className="px-4 py-3.5 text-center">
                       {item.verified ? (
                         <span title="Statutorily Verified Hotline">
-                          <ShieldCheck className="w-4 h-4 text-emerald-400 mx-auto" />
+                          <ShieldCheck className="w-4 h-4 text-emerald-600 mx-auto" />
                         </span>
                       ) : (
                         <span title="Unverified">
-                          <AlertCircle className="w-4 h-4 text-amber-400 mx-auto" />
+                          <AlertCircle className="w-4 h-4 text-amber-500 mx-auto" />
                         </span>
                       )}
                     </td>
@@ -293,7 +293,7 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => openEditModal(item)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-sky-400 hover:bg-slate-800 transition"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-sky-600 hover:bg-slate-100 transition"
                           title="Edit Hotline"
                         >
                           <Edit2 className="w-4 h-4" />
@@ -301,7 +301,7 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleDelete(item)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
                           title="Delete Hotline"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -318,16 +318,16 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
 
       {/* Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="p-5 border-b border-slate-800 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <PhoneCall className="w-5 h-5 text-rose-400" />
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <PhoneCall className="w-5 h-5 text-rose-600" />
                 {editingItem ? 'Edit Emergency Hotline' : 'Register New Emergency Hotline'}
               </h2>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-white text-lg font-bold"
+                className="text-slate-400 hover:text-slate-700 text-lg font-bold"
               >
                 ✕
               </button>
@@ -336,7 +336,7 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
                     Hotline Short Code *
                   </label>
                   <input
@@ -345,17 +345,17 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
                     placeholder="e.g. 119 or 1990"
                     value={formData.short_code || ''}
                     onChange={(e) => setFormData({ ...formData, short_code: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-rose-500 font-mono font-bold"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-rose-500 font-mono font-bold"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
                     Category *
                   </label>
                   <select
                     value={formData.category || 'police'}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-rose-500 capitalize"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-rose-500 capitalize"
                   >
                     <option value="police">Police & Law Enforcement</option>
                     <option value="medical">Medical & Ambulance</option>
@@ -369,7 +369,7 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
                   Service Name (English) *
                 </label>
                 <input
@@ -378,13 +378,13 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
                   placeholder="e.g. Sri Lanka Police Emergency Operations"
                   value={formData.name || ''}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-rose-500"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-rose-500"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
                     Sinhala Name (සිංහල)
                   </label>
                   <input
@@ -392,11 +392,11 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
                     placeholder="ශ්‍රී ලංකා පොලිස් හදිසි ඇමතුම්"
                     value={formData.name_si || ''}
                     onChange={(e) => setFormData({ ...formData, name_si: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-rose-500"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-rose-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
                     Tamil Name (தமிழ்)
                   </label>
                   <input
@@ -404,14 +404,14 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
                     placeholder="இலங்கை பொலிஸ் அவசர பிரிவு"
                     value={formData.name_ta || ''}
                     onChange={(e) => setFormData({ ...formData, name_ta: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-rose-500"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-rose-500"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
                     Operating Agency / Department
                   </label>
                   <input
@@ -419,11 +419,11 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
                     placeholder="Sri Lanka Police / Ministry of Public Security"
                     value={formData.operator || ''}
                     onChange={(e) => setFormData({ ...formData, operator: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-rose-500"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-rose-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
                     Jurisdiction Scope
                   </label>
                   <input
@@ -431,13 +431,13 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
                     placeholder="Island-wide (National)"
                     value={formData.jurisdiction_scope || ''}
                     onChange={(e) => setFormData({ ...formData, jurisdiction_scope: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-rose-500"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-rose-500"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
                   Alternate Contact Numbers (comma-separated)
                 </label>
                 <input
@@ -445,12 +445,12 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
                   placeholder="011-2433333, 011-2421111"
                   value={altNumString}
                   onChange={(e) => setAltNumString(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-rose-500 font-mono"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-rose-500 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
                   Description / Rapid Response Instructions
                 </label>
                 <textarea
@@ -458,48 +458,48 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
                   placeholder="Instructions for citizen callers or triage operators..."
                   value={formData.description || ''}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-rose-500"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-rose-500"
                 />
               </div>
 
               <div className="grid grid-cols-3 gap-4 pt-2">
-                <label className="flex items-center gap-2 text-xs text-slate-300">
+                <label className="flex items-center gap-2 text-xs text-slate-700">
                   <input
                     type="checkbox"
                     checked={formData.is_toll_free ?? true}
                     onChange={(e) => setFormData({ ...formData, is_toll_free: e.target.checked })}
-                    className="rounded border-slate-800 bg-slate-950 text-rose-500 focus:ring-rose-500"
+                    className="rounded border-slate-300 text-rose-600 focus:ring-rose-500"
                   />
                   Toll-Free Call
                 </label>
 
-                <label className="flex items-center gap-2 text-xs text-slate-300">
+                <label className="flex items-center gap-2 text-xs text-slate-700">
                   <input
                     type="checkbox"
                     checked={formData.available_24_7 ?? true}
                     onChange={(e) => setFormData({ ...formData, available_24_7: e.target.checked })}
-                    className="rounded border-slate-800 bg-slate-950 text-rose-500 focus:ring-rose-500"
+                    className="rounded border-slate-300 text-rose-600 focus:ring-rose-500"
                   />
                   24/7 Operations
                 </label>
 
-                <label className="flex items-center gap-2 text-xs text-slate-300">
+                <label className="flex items-center gap-2 text-xs text-slate-700">
                   <input
                     type="checkbox"
                     checked={formData.verified ?? true}
                     onChange={(e) => setFormData({ ...formData, verified: e.target.checked })}
-                    className="rounded border-slate-800 bg-slate-950 text-rose-500 focus:ring-rose-500"
+                    className="rounded border-slate-300 text-rose-600 focus:ring-rose-500"
                   />
                   Statutorily Verified
                 </label>
               </div>
 
-              <div className="p-4 border-t border-slate-800 flex items-center justify-end gap-3">
+              <div className="p-4 border-t border-slate-200 flex items-center justify-end gap-3 bg-slate-50 rounded-b-xl">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setIsModalOpen(false)}
-                  className="border-slate-800 text-slate-300"
+                  className="border-slate-300 text-slate-700 hover:bg-slate-100"
                 >
                   Cancel
                 </Button>
