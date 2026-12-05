@@ -35,7 +35,7 @@ interface DepartmentFormData {
   official_email: string;
   official_website: string;
   jurisdiction: string;
-  response_sla_hours: number;
+  response_sla_hours: number | '';
   description: string;
 }
 
@@ -44,13 +44,13 @@ const emptyFormData: DepartmentFormData = {
   name: '',
   name_si: '',
   ministry: '',
-  category: 'Infrastructure',
+  category: '',
   hotline: '',
   official_phone: '',
   official_email: '',
   official_website: '',
   jurisdiction: '',
-  response_sla_hours: 48,
+  response_sla_hours: '',
   description: '',
 };
 
@@ -111,7 +111,7 @@ export const AdminDepartmentsPage: React.FC = () => {
       official_email: dept.official_email || dept.contact_email || '',
       official_website: dept.official_website || dept.website || '',
       jurisdiction: dept.jurisdiction || '',
-      response_sla_hours: dept.response_sla_hours || 48,
+      response_sla_hours: dept.response_sla_hours ?? '',
       description: dept.description || '',
     });
     setFormError(null);
@@ -148,7 +148,9 @@ export const AdminDepartmentsPage: React.FC = () => {
         official_website: formData.official_website.trim(),
         website: formData.official_website.trim(),
         jurisdiction: formData.jurisdiction.trim(),
-        response_sla_hours: Number(formData.response_sla_hours) || 48,
+        ...(formData.response_sla_hours === ''
+          ? {}
+          : { response_sla_hours: Number(formData.response_sla_hours) }),
         description: formData.description.trim(),
         verification_status: 'verified',
       };
@@ -309,7 +311,11 @@ export const AdminDepartmentsPage: React.FC = () => {
                 )}
                 <div className="flex items-center space-x-2 text-slate-500">
                   <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>Response SLA: {dept.response_sla_hours || 48} hours</span>
+                  <span>
+                    {dept.response_sla_hours == null
+                      ? 'Response SLA not configured'
+                      : `Response SLA: ${dept.response_sla_hours} hours`}
+                  </span>
                 </div>
               </div>
 
@@ -376,7 +382,7 @@ export const AdminDepartmentsPage: React.FC = () => {
                     value={formData.id}
                     disabled={isEditing}
                     onChange={(e) => setFormData({ ...formData, id: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') })}
-                    placeholder="e.g. rda, nwsdb, ceb"
+                    placeholder="Unique department identifier"
                     className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono placeholder:text-slate-400 focus:outline-none focus:border-sky-500 disabled:opacity-50"
                     required
                   />
@@ -390,7 +396,7 @@ export const AdminDepartmentsPage: React.FC = () => {
                     type="text"
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    placeholder="e.g. Road Infrastructure, Water & Sanitation"
+                    placeholder="Department category"
                     className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                   />
                 </div>
@@ -402,7 +408,7 @@ export const AdminDepartmentsPage: React.FC = () => {
                     type="text"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="e.g. Road Development Authority (RDA)"
+                    placeholder="Department name"
                     className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                     required
                   />
@@ -415,7 +421,7 @@ export const AdminDepartmentsPage: React.FC = () => {
                     type="text"
                     value={formData.name_si}
                     onChange={(e) => setFormData({ ...formData, name_si: e.target.value })}
-                    placeholder="e.g. මාර්ග සංවර්ධන අධිකාරිය"
+                    placeholder="Department name in Sinhala"
                     className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-sinhala placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                   />
                 </div>
@@ -427,7 +433,7 @@ export const AdminDepartmentsPage: React.FC = () => {
                     type="text"
                     value={formData.ministry}
                     onChange={(e) => setFormData({ ...formData, ministry: e.target.value })}
-                    placeholder="e.g. Ministry of Transport and Highways"
+                    placeholder="Parent organization"
                     className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                   />
                 </div>
@@ -439,7 +445,7 @@ export const AdminDepartmentsPage: React.FC = () => {
                     type="text"
                     value={formData.hotline}
                     onChange={(e) => setFormData({ ...formData, hotline: e.target.value })}
-                    placeholder="e.g. 1997"
+                    placeholder="Emergency contact number"
                     className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                   />
                 </div>
@@ -451,7 +457,7 @@ export const AdminDepartmentsPage: React.FC = () => {
                     type="text"
                     value={formData.official_phone}
                     onChange={(e) => setFormData({ ...formData, official_phone: e.target.value })}
-                    placeholder="e.g. +94 11 2862795"
+                    placeholder="Official telephone number"
                     className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                   />
                 </div>
@@ -463,7 +469,7 @@ export const AdminDepartmentsPage: React.FC = () => {
                     type="email"
                     value={formData.official_email}
                     onChange={(e) => setFormData({ ...formData, official_email: e.target.value })}
-                    placeholder="e.g. info@rda.gov.lk"
+                    placeholder="Official email address"
                     className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                   />
                 </div>
@@ -475,7 +481,7 @@ export const AdminDepartmentsPage: React.FC = () => {
                     type="text"
                     value={formData.official_website}
                     onChange={(e) => setFormData({ ...formData, official_website: e.target.value })}
-                    placeholder="e.g. https://www.rda.gov.lk"
+                    placeholder="Official website URL"
                     className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                   />
                 </div>
@@ -486,7 +492,13 @@ export const AdminDepartmentsPage: React.FC = () => {
                   <input
                     type="number"
                     value={formData.response_sla_hours}
-                    onChange={(e) => setFormData({ ...formData, response_sla_hours: parseInt(e.target.value) || 24 })}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setFormData({
+                        ...formData,
+                        response_sla_hours: value === '' ? '' : Number(value),
+                      });
+                    }}
                     className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                     min={1}
                     max={168}
@@ -500,7 +512,7 @@ export const AdminDepartmentsPage: React.FC = () => {
                     rows={2}
                     value={formData.jurisdiction}
                     onChange={(e) => setFormData({ ...formData, jurisdiction: e.target.value })}
-                    placeholder="e.g. Class A (National Arterial Highways) and Class B (Major Roads) across Sri Lanka"
+                    placeholder="Describe the verified jurisdiction scope"
                     className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500 leading-relaxed"
                     required
                   />

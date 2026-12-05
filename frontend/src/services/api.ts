@@ -445,6 +445,11 @@ export interface RoutingRule {
 }
 
 export const CivicApi = {
+  getSiteContent: async <T,>(key: string): Promise<T> => {
+    const res = await apiClient.get<T>(`/v1/site-content/${encodeURIComponent(key)}`);
+    return res.data;
+  },
+
   verifySession: async (): Promise<{ authenticated: boolean; uid: string; email?: string }> => {
     const res = await apiClient.get<{ authenticated: boolean; uid: string; email?: string }>('/v1/auth/verify');
     return res.data;

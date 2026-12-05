@@ -53,7 +53,7 @@ class FirestoreIncidentStore:
         )
         self.database_id = database_id or os.getenv("FIRESTORE_DATABASE_ID", "(default)")
 
-        # Read-only static catalog cache per instance (populated from Firestore or fallback seeds)
+        # Catalog snapshots populated from Firestore at startup.
         self.cached_departments: Dict[str, Department] = {}
         self.cached_routing_rules: List[Dict[str, Any]] = []
         self.cached_jurisdictions: Dict[str, Jurisdiction] = {}
@@ -152,20 +152,32 @@ class FirestoreIncidentStore:
     def admin_profiles_col(self):
         return self.db.collection("admin_profiles")
 
+    @property
+    def site_content_col(self):
+        return self.db.collection("site_content")
+
     # ----------------------------------------------------
     # Seeding & Cache Loading
     # ----------------------------------------------------
-    def _load_local_catalog_files(self) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
+    def _load_local_catalog_files(self) -> Tuple[
+        List[Dict[str, Any]],
+        List[Dict[str, Any]],
+        List[Dict[str, Any]],
+        List[Dict[str, Any]],
+        List[Dict[str, Any]],
+    ]:
         data_dir = resolve_data_dir()
         dept_file = os.path.join(data_dir, "departments.json")
         rules_file = os.path.join(data_dir, "routing_rules.json")
         jur_file = os.path.join(data_dir, "jurisdictions.json")
         emg_file = os.path.join(data_dir, "emergency_services.json")
+        content_file = os.path.join(data_dir, "site_content.json")
 
         depts_data: List[Dict[str, Any]] = []
         rules_list: List[Dict[str, Any]] = []
         jur_data: List[Dict[str, Any]] = []
         emg_data: List[Dict[str, Any]] = []
+        content_data: List[Dict[str, Any]] = []
 
         if os.path.exists(dept_file):
             try:
@@ -196,15 +208,22 @@ class FirestoreIncidentStore:
             except Exception as e:
                 logger.warning(f"Failed to read local emergency_services.json: {e}")
 
-        return depts_data, rules_list, jur_data, emg_data
+        if os.path.exists(content_file):
+            try:
+                with open(content_file, "r", encoding="utf-8") as f:
+                    content_data = json.load(f)
+            except Exception as e:
+                logger.warning(f"Failed to read local site_content.json: {e}")
+
+        return depts_data, rules_list, jur_data, emg_data, content_data
 
     def _ensure_seed_data(self):
-        """Loads static JSON seed data into Firestore ONLY if collections are empty in the database."""
+        """Seeds missing catalog documents without overwriting existing Firestore data."""
         try:
-            local_depts, local_rules, local_jurs, local_emgs = self._load_local_catalog_files()
+            local_depts, local_rules, local_jurs, local_emgs, local_content = self._load_local_catalog_files()
         except Exception as e:
-            logger.warning(f"Failed to read local seed files: {e}")
-            local_depts, local_rules, local_jurs, local_emgs = [], [], [], []
+            logger.error(f"Failed to read local seed files: {e}")
+            raise
 
         # 1. Departments - DB is single source of truth
         try:
@@ -222,9 +241,8 @@ class FirestoreIncidentStore:
                     d_data = doc.to_dict()
                     self.cached_departments[d_data["id"]] = Department(**d_data)
         except Exception as e:
-            logger.warning(f"Failed to load Firestore departments: {e}. Fallback to local seeds.")
-            for d in local_depts:
-                self.cached_departments[d["id"]] = Department(**d)
+            logger.error(f"Failed to load Firestore departments: {e}")
+            raise
 
         # 2. Routing Rules - DB is single source of truth
         try:
@@ -242,8 +260,8 @@ class FirestoreIncidentStore:
             else:
                 self.cached_routing_rules = [doc.to_dict() for doc in self.rules_col.limit(500).stream()]
         except Exception as e:
-            logger.warning(f"Failed to load Firestore routing rules: {e}. Fallback to local seeds.")
-            self.cached_routing_rules = local_rules
+            logger.error(f"Failed to load Firestore routing rules: {e}")
+            raise
 
         # 3. Jurisdictions - DB is single source of truth
         try:
@@ -261,9 +279,8 @@ class FirestoreIncidentStore:
                     j_data = doc.to_dict()
                     self.cached_jurisdictions[j_data["id"]] = Jurisdiction(**j_data)
         except Exception as e:
-            logger.warning(f"Failed to load Firestore jurisdictions: {e}. Fallback to local seeds.")
-            for j in local_jurs:
-                self.cached_jurisdictions[j["id"]] = Jurisdiction(**j)
+            logger.error(f"Failed to load Firestore jurisdictions: {e}")
+            raise
 
         # 4. Emergency Services - DB is single source of truth
         try:
@@ -281,83 +298,36 @@ class FirestoreIncidentStore:
                     em_data = doc.to_dict()
                     self.cached_emergency_services[em_data["id"]] = EmergencyService(**em_data)
         except Exception as e:
-            logger.warning(f"Failed to load Firestore emergency services: {e}. Fallback to local seeds.")
-            for em in local_emgs:
-                self.cached_emergency_services[em["id"]] = EmergencyService(**em)
+            logger.error(f"Failed to load Firestore emergency services: {e}")
+            raise
 
-        # 5. Admin Profiles - DB is single source of truth
+        # 5. Admin Profiles - profile records must be provisioned in Firestore.
         try:
-            admin_sample = list(self.admin_profiles_col.limit(1).stream())
-            if not admin_sample:
-                logger.info("Firestore 'admin_profiles' empty; bootstrapping default profiles...")
-                default_profiles = [
-                    {
-                        "id": "admin_platform_01",
-                        "name": "CivicSense Platform Administrator",
-                        "email": "admin@civicsense.gov.lk",
-                        "role": "platform_admin",
-                        "department_id": None,
-                        "department_name": "Ministry of Public Administration & Provincial Councils",
-                        "password": "admin",
-                    },
-                    {
-                        "id": "officer_rda_01",
-                        "name": "Eng. Sunil Wickramasinghe",
-                        "email": "rda.officer@rda.gov.lk",
-                        "role": "officer",
-                        "department_id": "rda",
-                        "department_name": "Road Development Authority (RDA)",
-                        "password": "rda",
-                    },
-                    {
-                        "id": "officer_cmc_01",
-                        "name": "Anura Senanayake (Chief Engineer)",
-                        "email": "cmc.officer@cmc.gov.lk",
-                        "role": "officer",
-                        "department_id": "cmc",
-                        "department_name": "Colombo Municipal Council (CMC)",
-                        "password": "cmc",
-                    },
-                    {
-                        "id": "officer_nwsdb_01",
-                        "name": "Priyantha Jayasuriya (Drainage OIC)",
-                        "email": "nwsdb.officer@waterboard.lk",
-                        "role": "officer",
-                        "department_id": "nwsdb",
-                        "department_name": "National Water Supply & Drainage Board (NWSDB)",
-                        "password": "nwsdb",
-                    },
-                    {
-                        "id": "officer_ceb_01",
-                        "name": "Kanchana Perera (Grid Control)",
-                        "email": "ceb.officer@ceb.lk",
-                        "role": "officer",
-                        "department_id": "ceb",
-                        "department_name": "Ceylon Electricity Board (CEB)",
-                        "password": "ceb",
-                    },
-                    {
-                        "id": "officer_triage_01",
-                        "name": "Dr. Nimal Fernando (National Triage Director)",
-                        "email": "triage.lead@civicsense.gov.lk",
-                        "role": "triage_lead",
-                        "department_id": None,
-                        "department_name": "National Public Incident Triage Centre",
-                        "password": "triage",
-                    },
-                ]
-                batch = self.db.batch()
-                for p in default_profiles:
-                    doc_ref = self.admin_profiles_col.document(p["email"])
-                    batch.set(doc_ref, p)
-                    self.cached_admin_profiles[p["email"]] = p
-                batch.commit()
-            else:
-                for doc in self.admin_profiles_col.limit(50).stream():
-                    p_data = doc.to_dict()
-                    self.cached_admin_profiles[p_data["email"]] = p_data
+            for doc in self.admin_profiles_col.limit(50).stream():
+                p_data = doc.to_dict()
+                self.cached_admin_profiles[p_data["email"]] = p_data
         except Exception as e:
-            logger.warning(f"Failed to load Firestore admin profiles: {e}")
+            logger.error(f"Failed to load Firestore admin profiles: {e}")
+            raise
+
+        # 6. Public site content - seed missing documents without overwriting edits.
+        try:
+            missing_content = []
+            for item in local_content:
+                key = item.get("key")
+                if key:
+                    doc_ref = self.site_content_col.document(key)
+                    if not doc_ref.get().exists:
+                        content = {field: value for field, value in item.items() if field != "key"}
+                        missing_content.append((doc_ref, content))
+            if missing_content:
+                batch = self.db.batch()
+                for doc_ref, content in missing_content:
+                    batch.set(doc_ref, content)
+                batch.commit()
+        except Exception as e:
+            logger.error(f"Failed to load Firestore site content: {e}")
+            raise
 
     # ----------------------------------------------------
     # Department & Rules Access
@@ -368,15 +338,10 @@ class FirestoreIncidentStore:
 
     @property
     def routing_rules(self) -> List[Dict[str, Any]]:
-        return self.cached_routing_rules
+        return self.get_routing_rules()
 
     def get_routing_rules(self) -> List[Dict[str, Any]]:
-        if self.cached_routing_rules:
-            return self.cached_routing_rules
-        try:
-            self.cached_routing_rules = [doc.to_dict() for doc in self.rules_col.limit(500).stream()]
-        except Exception as e:
-            logger.warning(f"Failed to fetch routing rules from Firestore: {e}")
+        self.cached_routing_rules = [doc.to_dict() for doc in self.rules_col.limit(500).stream()]
         return self.cached_routing_rules
 
     def get_routing_rule_by_id(self, rule_id: str) -> Optional[Dict[str, Any]]:
@@ -432,8 +397,6 @@ class FirestoreIncidentStore:
         return len(self.cached_routing_rules) < initial_len or True
 
     def get_departments(self) -> List[Department]:
-        if self.cached_departments:
-            return list(self.cached_departments.values())
         depts = []
         for doc in self.depts_col.limit(200).stream():
             d = Department(**doc.to_dict())
@@ -453,8 +416,6 @@ class FirestoreIncidentStore:
         return 0
 
     def get_department_by_id(self, dept_id: str) -> Optional[Department]:
-        if dept_id in self.cached_departments:
-            return self.cached_departments[dept_id]
         doc = self.depts_col.document(dept_id).get()
         if doc.exists:
             d = Department(**doc.to_dict())
@@ -498,11 +459,11 @@ class FirestoreIncidentStore:
     # Jurisdictions Management
     # ----------------------------------------------------
     def get_jurisdictions(self, level: Optional[str] = None, search: Optional[str] = None) -> List[Jurisdiction]:
-        if not self.cached_jurisdictions:
-            for doc in self.jurisdictions_col.limit(200).stream():
-                j = Jurisdiction(**doc.to_dict())
-                self.cached_jurisdictions[j.id] = j
-        results = list(self.cached_jurisdictions.values())
+        results = []
+        for doc in self.jurisdictions_col.limit(200).stream():
+            jurisdiction = Jurisdiction(**doc.to_dict())
+            self.cached_jurisdictions[jurisdiction.id] = jurisdiction
+            results.append(jurisdiction)
         if level:
             lvl_lower = level.strip().lower()
             results = [j for j in results if j.level.lower() == lvl_lower]
@@ -571,11 +532,11 @@ class FirestoreIncidentStore:
     # Emergency Services Directory
     # ----------------------------------------------------
     def get_emergency_services(self, category: Optional[str] = None, search: Optional[str] = None) -> List[EmergencyService]:
-        if not self.cached_emergency_services:
-            for doc in self.emergency_services_col.limit(200).stream():
-                em = EmergencyService(**doc.to_dict())
-                self.cached_emergency_services[em.id] = em
-        results = list(self.cached_emergency_services.values())
+        results = []
+        for doc in self.emergency_services_col.limit(200).stream():
+            service = EmergencyService(**doc.to_dict())
+            self.cached_emergency_services[service.id] = service
+            results.append(service)
         if category and category.lower() != "all":
             cat_lower = category.strip().lower()
             results = [e for e in results if e.category.lower() == cat_lower]
@@ -660,6 +621,10 @@ class FirestoreIncidentStore:
             self.cached_admin_profiles[norm_email] = p
             return p
         return None
+
+    def get_site_content(self, key: str) -> Optional[Dict[str, Any]]:
+        doc = self.site_content_col.document(key).get()
+        return doc.to_dict() if doc.exists else None
 
     def save_admin_profile(self, profile: Dict[str, Any]) -> Dict[str, Any]:
         email = profile.get("email", "").strip().lower()

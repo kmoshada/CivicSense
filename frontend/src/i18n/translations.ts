@@ -12,10 +12,6 @@ export const translations = {
       admin: "Authority Triage",
       settings: "Settings",
     },
-    scenarios: {
-      case1Title: "Galle Road (A2) Pothole ➜ RDA Routing",
-      case2Title: "Internal Domestic Water Leak ➜ Private (NOT NWSDB)",
-    },
     jurisdiction: {
       statutoryBasis: "Statutory Basis",
       competentAuthority: "Verified Competent Authority",
@@ -34,10 +30,6 @@ export const translations = {
       analytics: "විශ්ලේෂණ",
       admin: "නිලධාරී පුවරුව",
       settings: "සැකසුම්",
-    },
-    scenarios: {
-      case1Title: "ගාලු පාර (A2) වළවල් ➜ මාර්ග සංවර්ධන අධිකාරිය (RDA)",
-      case2Title: "නිවස අභ්‍යන්තර ජල කාන්දුව ➜ පෞද්ගලික (NWSDB නොවේ)",
     },
     jurisdiction: {
       statutoryBasis: "ව්‍යවස්ථාපිත පදනම",

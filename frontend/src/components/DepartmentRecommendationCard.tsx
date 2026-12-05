@@ -71,20 +71,6 @@ export const DepartmentRecommendationCard: React.FC<DepartmentRecommendationCard
             <p className="text-slate-700 leading-relaxed">{routing_reason}</p>
           </div>
 
-          <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl space-y-2 text-amber-900">
-            <p className="font-bold flex items-center space-x-1.5 text-amber-800">
-              <AlertTriangle className="w-4 h-4 text-amber-600" />
-              <span>Why Was Government Dispatch Blocked?</span>
-            </p>
-            <p className="text-[11px] leading-relaxed">
-              Public utilities such as NWSDB and municipal councils operate exclusively on public road reserves
-              and mainline infrastructure up to the consumer demarcation point (e.g., customer water meter).
-              Dispatching municipal crews to private plumbing wastes civic resources and will be rejected at inspection.
-            </p>
-            <div className="p-2.5 bg-white rounded-lg border border-amber-300 font-semibold text-slate-800 text-[11px]">
-              Recommended Citizen Next Step: Immediately close the main domestic stopcock / isolation valve and engage a certified private plumber.
-            </div>
-          </div>
         </CardContent>
       </Card>
     );
@@ -111,8 +97,7 @@ export const DepartmentRecommendationCard: React.FC<DepartmentRecommendationCard
         </CardHeader>
         <CardContent className="space-y-3 pt-3 text-xs">
           <p className="text-slate-700">
-            Under Sri Lankan public works regulations, tickets cannot be dispatched to the Road Development
-            Authority (RDA) or local councils without verified physical road classification and citizen confirmation.
+            Confirm the incident location and provide any missing details before requesting another routing evaluation.
           </p>
           {missing_information.length > 0 && (
             <div className="p-3 bg-white rounded-lg border border-amber-200">
@@ -184,7 +169,7 @@ export const DepartmentRecommendationCard: React.FC<DepartmentRecommendationCard
               Jurisdiction Requires Manual Triage
             </CardTitle>
             <CardDescription className="text-xs text-slate-600 mt-0.5">
-              Responsible authority could not be deterministically determined from available gazette records.
+              No department was selected by the current routing evaluation.
             </CardDescription>
           </div>
         )}
@@ -230,21 +215,25 @@ export const DepartmentRecommendationCard: React.FC<DepartmentRecommendationCard
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-              <div className="flex items-center space-x-2 text-slate-700">
-                <Mail className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-                <span className="truncate">
-                  {recommended_department.official_email || recommended_department.contact_email}
-                </span>
-              </div>
-              <div className="flex items-center space-x-2 text-slate-700">
-                <Phone className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-                <span>
-                  Hotline:{' '}
-                  <strong className="font-mono text-brand-700">
-                    {recommended_department.official_phone || recommended_department.hotline}
-                  </strong>
-                </span>
-              </div>
+              {(recommended_department.official_email || recommended_department.contact_email) && (
+                <div className="flex items-center space-x-2 text-slate-700">
+                  <Mail className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                  <span className="truncate">
+                    {recommended_department.official_email || recommended_department.contact_email}
+                  </span>
+                </div>
+              )}
+              {(recommended_department.official_phone || recommended_department.hotline) && (
+                <div className="flex items-center space-x-2 text-slate-700">
+                  <Phone className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                  <span>
+                    Hotline:{' '}
+                    <strong className="font-mono text-brand-700">
+                      {recommended_department.official_phone || recommended_department.hotline}
+                    </strong>
+                  </span>
+                </div>
+              )}
               {recommended_department.official_website && (
                 <div className="flex items-center space-x-2 text-slate-700 sm:col-span-2">
                   <Globe className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />

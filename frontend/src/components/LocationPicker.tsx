@@ -17,6 +17,7 @@ import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 import { useToast } from '../contexts/ToastContext';
 import { IncidentLocation } from '../services/api';
+import { useSiteContent } from '../hooks/useSiteContent';
 
 interface LocationPickerProps {
   value: IncidentLocation;
@@ -24,41 +25,18 @@ interface LocationPickerProps {
   disabled?: boolean;
 }
 
-// Preset demonstration locations across Sri Lankan road hierarchy
-const SRI_LANKA_PRESETS = [
-  {
-    name: 'Galle Road (Route A2) — Bambalapitiya',
-    type: 'National Highway (RDA)',
-    lat: 6.8912,
-    lng: 79.8562,
-    road: 'Galle Road (Route A2)',
-    landmark: 'Near Bambalapitiya Junction, Colombo 04',
-  },
-  {
-    name: 'Flower Road — Cinnamon Gardens',
-    type: 'Municipal By-Road (CMC)',
-    lat: 6.9080,
-    lng: 79.8640,
-    road: 'Flower Road',
-    landmark: 'Opposite Public Library, Colombo 07',
-  },
-  {
-    name: 'Pagoda Road — Nugegoda',
-    type: 'Provincial Road (WPRDA)',
-    lat: 6.8725,
-    lng: 79.8980,
-    road: 'Pagoda Road (Route C105)',
-    landmark: 'Near Nugegoda Supermarket Junction',
-  },
-  {
-    name: 'Station Road — Dehiwala',
-    type: 'Demonstration Council (Demo Unverified)',
-    lat: 6.8520,
-    lng: 79.8670,
-    road: 'Station Road Dehiwala',
-    landmark: 'Near Dehiwala Railway Station',
-  },
-];
+interface LocationPreset {
+  name: string;
+  type: string;
+  lat: number;
+  lng: number;
+  road: string;
+  landmark: string;
+}
+
+interface LocationPresetContent {
+  items: LocationPreset[];
+}
 
 export const LocationPicker: React.FC<LocationPickerProps> = ({
   value,
@@ -73,6 +51,8 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
   const [geoError, setGeoError] = useState<string | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const { toast } = useToast();
+  const { content: presets, loading: presetsLoading, error: presetsError } =
+    useSiteContent<LocationPresetContent>('location_presets');
 
   // Local editable form fields
   const [roadName, setRoadName] = useState(value.road_name || '');
@@ -125,8 +105,8 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
 
-    const initialLat = value.latitude || 6.9271;
-    const initialLng = value.longitude || 79.8612;
+    const initialLat = value.latitude;
+    const initialLng = value.longitude;
 
     const map = L.map(mapContainerRef.current, {
       center: [initialLat, initialLng],
@@ -265,7 +245,7 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
   };
 
   // Apply Demonstration Preset
-  const handleApplyPreset = (preset: (typeof SRI_LANKA_PRESETS)[0]) => {
+  const handleApplyPreset = (preset: LocationPreset) => {
     setGeoError(null);
     setAccuracy(null);
     setRoadName(preset.road);
@@ -412,21 +392,23 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
         </div>
       </div>
 
-      {/* Demonstration Location Presets */}
+      {/* Saved Location Presets */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
           <span className="flex items-center space-x-1">
             <Compass className="w-3.5 h-3.5 text-brand-600" />
-            <span>Sri Lanka Statutory Road Presets (1-Click Test):</span>
+            <span>Saved location presets:</span>
           </span>
-          <span className="text-[11px] text-slate-400">Class A, C & Municipal</span>
         </div>
+        {presetsLoading && <p className="text-xs text-slate-500">Loading location presets...</p>}
+        {presetsError && <p role="alert" className="text-xs text-red-700">{presetsError}</p>}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-          {SRI_LANKA_PRESETS.map((preset, idx) => (
+          {(presets?.items ?? []).map((preset) => (
             <button
-              key={idx}
+              key={preset.name}
               type="button"
               onClick={() => handleApplyPreset(preset)}
+              disabled={disabled}
               className="text-left text-xs p-2 rounded-lg border border-slate-200 bg-white hover:border-brand-500 hover:bg-brand-50/40 transition flex items-start justify-between group"
             >
               <div className="truncate pr-2">
@@ -452,11 +434,11 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
           <Input
             value={roadName}
             onChange={(e) => handleTextDetailsChange(e.target.value, landmark)}
-            placeholder="e.g. Galle Road (Route A2), Flower Road, High Level Road"
+            placeholder="Enter the road name or classification"
             className="text-xs"
           />
           <p className="text-[10px] text-slate-400 mt-0.5">
-            Class A & B roads route to RDA; Class C & D to Provincial RDA; lanes to Municipal Councils.
+            Confirm the road classification with the relevant routing authority.
           </p>
         </div>
 
@@ -467,7 +449,7 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
           <Input
             value={landmark}
             onChange={(e) => handleTextDetailsChange(roadName, e.target.value)}
-            placeholder="e.g. Near Bambalapitiya Junction, Opposite Police Station"
+            placeholder="Enter a nearby landmark or junction"
             className="text-xs"
           />
           <p className="text-[10px] text-slate-400 mt-0.5">

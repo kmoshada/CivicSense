@@ -271,25 +271,22 @@ export const MainLayout: React.FC = () => {
               <li><Link to="/report" className="hover:text-slate-900 transition">Incident Reporting</Link></li>
               <li><Link to="/how-it-works" className="hover:text-slate-900 transition">How It Works</Link></li>
               <li><Link to="/track" className="hover:text-slate-900 transition">Track Incident Report</Link></li>
-              <li><Link to="/departments" className="hover:text-slate-900 transition">Authority Directory (RDA/CMC/NWSDB)</Link></li>
-              <li><Link to="/emergency" className="hover:text-slate-900 transition">Emergency Hotlines (119/1990/117)</Link></li>
+              <li><Link to="/departments" className="hover:text-slate-900 transition">Authority Directory</Link></li>
+              <li><Link to="/emergency" className="hover:text-slate-900 transition">Emergency Hotlines</Link></li>
               <li><Link to="/analytics" className="hover:text-slate-900 transition">Civic Efficiency Metrics</Link></li>
             </ul>
           </div>
           <div>
             <h4 className="text-slate-900 font-semibold mb-3">Statutory Frameworks</h4>
             <ul className="space-y-2">
-              <li><Link to="/jurisdictions" className="hover:text-slate-900 transition">RDA Act No. 73 of 1981 (Class A/B)</Link></li>
-              <li><Link to="/jurisdictions" className="hover:text-slate-900 transition">NWSDB Act No. 2 of 1974 (Mains)</Link></li>
-              <li><Link to="/jurisdictions" className="hover:text-slate-900 transition">Municipal Councils Ordinance No. 29</Link></li>
-              <li><Link to="/jurisdictions" className="hover:text-slate-900 transition">Sri Lanka Electricity Act No. 20</Link></li>
-              <li><Link to="/faq" className="hover:text-slate-900 transition">RTI Act No. 12 of 2016 Guidance</Link></li>
+              <li><Link to="/jurisdictions" className="hover:text-slate-900 transition">View configured routing rules</Link></li>
+              <li><Link to="/faq" className="hover:text-slate-900 transition">Citizen guidance</Link></li>
             </ul>
           </div>
           <div>
             <h4 className="text-slate-900 font-semibold mb-3">System Information</h4>
             <p className="leading-relaxed text-slate-500">
-              Powered by Python FastAPI, Google Gemini Multimodal Vision, and Sri Lanka Gazette Infrastructure Mapping.
+              Powered by Python FastAPI and Google Gemini multimodal analysis.
             </p>
             <div className="mt-3 inline-flex items-center space-x-1.5 px-2.5 py-1 rounded bg-slate-100 border border-slate-200 text-slate-700">
               <span className="w-2 h-2 rounded-full bg-emerald-500"></span>

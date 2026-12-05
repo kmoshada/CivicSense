@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lock, Mail, AlertCircle, Loader2 } from 'lucide-react';
-import { useAdminAuth, DEMO_OFFICERS } from '../contexts/AdminAuthContext';
+import { useAdminAuth } from '../contexts/AdminAuthContext';
 import { Button } from '../components/ui/Button';
 import { useToast } from '../contexts/ToastContext';
 import { formatAdminApiError } from '../services/adminApi';
 
 export const AdminLoginPage: React.FC = () => {
   const toast = useToast();
-  const { login, loginAsDemo, isAuthenticated } = useAdminAuth();
+  const { login, isAuthenticated } = useAdminAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -34,23 +34,6 @@ export const AdminLoginPage: React.FC = () => {
     try {
       await login(email, password);
       toast.success('Administrator authenticated successfully');
-      navigate('/', { replace: true });
-    } catch (err: any) {
-      const errMsg = formatAdminApiError(err);
-      setError(errMsg);
-      toast.error(errMsg);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleSelectDemo = async (key: keyof typeof DEMO_OFFICERS) => {
-    setSubmitting(true);
-    setError(null);
-    try {
-      await loginAsDemo(key);
-      const officer = DEMO_OFFICERS[key];
-      toast.success(`Authenticated as ${officer.name}`);
       navigate('/', { replace: true });
     } catch (err: any) {
       const errMsg = formatAdminApiError(err);
@@ -136,30 +119,6 @@ export const AdminLoginPage: React.FC = () => {
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Authorize & Sign In'}
               </Button>
             </form>
-
-            {/* Quick Demo Selector */}
-            <div className="pt-2">
-              <div className="relative flex items-center my-3">
-                <div className="flex-grow border-t border-slate-200" />
-                <span className="flex-shrink mx-3 text-[10px] text-slate-400 uppercase font-semibold">Demo Profiles</span>
-                <div className="flex-grow border-t border-slate-200" />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                {Object.entries(DEMO_OFFICERS).map(([key, demo]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => handleSelectDemo(key as keyof typeof DEMO_OFFICERS)}
-                    className="p-2 rounded-lg border border-slate-200 bg-slate-50/60 hover:bg-slate-100 hover:border-slate-300 transition text-left text-[11px] disabled:opacity-50 cursor-pointer"
-                  >
-                    <span className="font-semibold text-slate-800 block truncate">{demo.badge}</span>
-                    <span className="text-slate-500 text-[10px] block truncate">{demo.name.split(' ')[0]}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
 
             <div className="text-center pt-2 border-t border-slate-100">
               <a href="http://localhost:5173" className="text-xs text-slate-400 hover:text-slate-600">

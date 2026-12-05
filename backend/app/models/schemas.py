@@ -40,7 +40,7 @@ class Department(BaseModel):
     supported_incident_categories: List[str] = Field(default_factory=list)
     verification_status: str = "verified"
     source_url: Optional[str] = None
-    response_sla_hours: int = 48
+    response_sla_hours: Optional[int] = None
     active_cases: int = 0
 
 
@@ -123,8 +123,8 @@ class ComplaintGenerateRequest(BaseModel):
     authority_email: str
     description: str
     severity: str
-    citizen_name: Optional[str] = "Concerned Citizen"
-    citizen_phone: Optional[str] = "+94 77 123 4567"
+    citizen_name: Optional[str] = None
+    citizen_phone: Optional[str] = None
     language: Optional[str] = "both"
 
 
@@ -625,7 +625,7 @@ class DepartmentCreate(BaseModel):
     supported_incident_categories: List[str] = Field(default_factory=list)
     verification_status: str = "verified"
     source_url: Optional[str] = None
-    response_sla_hours: int = 48
+    response_sla_hours: Optional[int] = None
     active_cases: int = 0
 
 

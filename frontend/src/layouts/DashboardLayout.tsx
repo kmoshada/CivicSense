@@ -297,14 +297,6 @@ export const DashboardLayout: React.FC = () => {
             </div>
           </div>
 
-          {/* Center: Jurisdiction Scope Indicator (Distributed across full width) */}
-          <div className="hidden lg:flex items-center space-x-2 px-3 py-1 bg-slate-100/80 rounded-full border border-slate-200/60 text-[11px] font-medium text-slate-600 shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-teal-500 animate-pulse" />
-            <span>Colombo District Statutory Jurisdiction</span>
-            <span className="text-slate-300">•</span>
-            <span className="text-[10px] text-slate-500">Western Province</span>
-          </div>
-
           {/* Right: Quick Action, User Profile, and Sign Out Controls */}
           <div className="flex items-center space-x-2.5 sm:space-x-3 shrink-0">
             <Link to="/report">

@@ -86,6 +86,12 @@ The Location Confirmation workflow ensures that AI visual evidence is calibrated
 
 ## API Specifications
 
+### Public Site Content
+```http
+GET /api/v1/site-content/{content_key}
+```
+Returns a public content document from the Firestore `site_content` collection. Files under `data/` seed missing documents at startup; existing Firestore content is preserved and remains the runtime source of truth.
+
 ### 1. Deterministic Department Routing
 ```http
 POST /api/v1/incidents/route
@@ -198,7 +204,7 @@ CivicSense provides direct, verified complaint transmission to public authoritie
 - **State Token Validation**: OAuth 2.0 state tokens are stored server-side with a 15-minute TTL to defend against CSRF attacks.
 
 ### 2. Statutory Verified Recipient Enforcement
-- Recipient email addresses are resolved strictly from `data/departments.json` on the backend.
+- Recipient email addresses are resolved strictly from the Firestore `departments` collection on the backend.
 - The target department must have `verification_status: "verified"`.
 - Requests targeting unverified entities (e.g. `dmlmc_demo`), unrouted incidents, or incidents flagged with `requires_manual_review: true` are rejected with HTTP 422 Unprocessable Entity.
 - Citizens cannot supply arbitrary target email addresses via API parameters.
@@ -219,9 +225,7 @@ When `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_SECRET` are omitted:
 
 ---
 
-## Persistent Storage Architecture: Cloud Firestore & In-Memory Store
-
-CivicSense implements a repository adapter pattern supporting both zero-dependency in-memory storage (for ultra-fast development and offline unit testing) and Google Cloud Firestore (for production persistence and scalability).
+## Persistent Storage Architecture: Cloud Firestore
 
 ```
                             +---------------------------------------+
@@ -231,16 +235,13 @@ CivicSense implements a repository adapter pattern supporting both zero-dependen
                                                 v
                             +---------------------------------------+
                             |     get_store_instance() Factory      |
-                            +---------+-------------------+---------+
-                                      |                   |
-                     USE_FIRESTORE == true       USE_FIRESTORE == false / Fallback
-                                      |                   |
-                                      v                   v
-                    +--------------------+     +--------------------+
-                    |    FirestoreStore  |     |   InMemoryStore    |
-                    | (google-cloud-     |     | (Local Python      |
-                    |  firestore SDK)    |     |  dictionaries)     |
-                    +---------+----------+     +--------------------+
+                            +---------+-----------------------------+
+                                      |                             |
+                                      v                             v
+                    +--------------------+             +--------------------+
+                    |    FirestoreStore  |             |    Test Store      |
+                    | (all app runtime)  |             | (ENVIRONMENT=test)|
+                    +---------+----------+             +--------------------+
                               |
                               v
                     +--------------------+
@@ -257,6 +258,7 @@ CivicSense implements a repository adapter pattern supporting both zero-dependen
 |---|---|---|---|
 | `departments` | `{departmentId}` (e.g. `rda`, `nwsdb`, `cmc`) | Authoritative department ledger | Publicly readable for civic transparency. Disallow all client writes. Auto-seeded from `data/departments.json`. |
 | `routing_rules` | `{ruleId}` | Statutory criteria & legislative reference acts | Publicly readable. Disallow all client writes. Auto-seeded from `data/routing_rules.json`. |
+| `site_content` | `{contentKey}` | Public UI copy, FAQs, report presets, guidance, and complaint templates | Served through the backend site-content API; JSON seed documents fill missing records without overwriting existing Firestore content. |
 | `incidents` | `{incidentId}` | Public civic incident reports | Publicly readable. Authenticated creation (`request.auth != null`), creator-only updates (`isOwner`). Client delete disabled. |
 | `complaints` | `{complaintId}` | Multilingual complaint drafts & correspondence | Owner-only read, create, and update (`isOwner`). Enforces schema validation and immutability of `user_id` and `generation_timestamp`. |
 | `complaint_submissions` | `{submissionId}` | Official dispatch and Gmail tracking records | Submitter-only read (`isOwner`). Disallow all client writes (managed strictly by backend service). |
@@ -330,7 +332,7 @@ To separate public citizen reporting from official statutory triage, CivicSense 
 
 ### Admin Endpoints & Authentication
 
-Authority officers log in using statutory officer credentials (or 1-click verified test accounts for RDA, CMC, NWSDB, CEB, or Super Admin). The backend issues stateless, Cloud Run-safe tokens with payload validation:
+Provisioned department officers and platform administrators log in using backend-verified credentials. Demo login profiles are not available in the application. The backend issues stateless, Cloud Run-safe tokens with payload validation:
 
 | Endpoint | Method | Description |
 |---|---|---|

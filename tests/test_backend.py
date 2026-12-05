@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../backend")))
 
 from main import app
+from app.database.store import store
 
 client = TestClient(app)
 
@@ -25,6 +26,17 @@ def test_departments_list():
     assert "rda" in dept_ids
     assert "cmc" in dept_ids
     assert "nwsdb" in dept_ids
+
+def test_site_content_comes_from_seeded_store():
+    response = client.get("/api/v1/site-content/statutory_case_studies")
+    assert response.status_code == 200
+    content = response.json()
+    assert content["key"] == "statutory_case_studies"
+    assert content["items"]
+
+def test_missing_site_content_is_not_silently_substituted():
+    response = client.get("/api/v1/site-content/not-configured")
+    assert response.status_code == 404
 
 def test_case_1_rda_road_routing():
     response = client.post("/api/evaluate-routing", data={
@@ -66,7 +78,8 @@ def test_complaint_generation():
     assert "Road Development Authority" in data["complaint_en"]
     assert "මාර්ග සංවර්ධන අධිකාරිය" in data["complaint_si"]
 
-def test_incident_creation_and_retrieval():
+def test_incident_creation_and_retrieval(monkeypatch):
+    monkeypatch.setenv("REQUIRE_AUTH", "false")
     create_res = client.post("/api/incidents", json={
         "title": "Broken Streetlight on Marine Drive",
         "category": "Energy & Power",
@@ -85,10 +98,29 @@ def test_incident_creation_and_retrieval():
 
 
 def test_admin_login_and_verify():
+    store.save_admin_profile({
+        "id": "test_admin",
+        "name": "Test Administrator",
+        "email": "admin@civicsense.gov.lk",
+        "role": "platform_admin",
+        "department_id": None,
+        "department_name": "Test Department",
+        "password": "test-admin-password",
+    })
+    store.save_admin_profile({
+        "id": "test_rda_officer",
+        "name": "Test Officer",
+        "email": "rda.officer@rda.gov.lk",
+        "role": "officer",
+        "department_id": "rda",
+        "department_name": "Road Development Authority",
+        "password": "test-officer-password",
+    })
+
     # Valid platform admin login
     login_res = client.post("/api/v1/admin/login", json={
         "email": "admin@civicsense.gov.lk",
-        "password": "admin"
+        "password": "test-admin-password"
     })
     assert login_res.status_code == 200
     login_data = login_res.json()
@@ -108,7 +140,7 @@ def test_admin_login_and_verify():
     # Valid officer login via /api/v1/officer/login
     officer_res = client.post("/api/v1/officer/login", json={
         "email": "rda.officer@rda.gov.lk",
-        "password": "rda"
+        "password": "test-officer-password"
     })
     assert officer_res.status_code == 200
     off_data = officer_res.json()
@@ -139,7 +171,8 @@ def test_routing_rules_endpoint():
     assert "RULE_RDA_NATIONAL_HIGHWAY" in rule_ids
     assert "RULE_CMC_MUNICIPAL_ROADS" in rule_ids
 
-def test_incident_filtering():
+def test_incident_filtering(monkeypatch):
+    monkeypatch.setenv("REQUIRE_AUTH", "false")
     # Create incident for filtering test
     client.post("/api/incidents", json={
         "title": "Severe Asphalt Failure on Baseline Road",

@@ -37,10 +37,10 @@ export const AdminJurisdictionsPage: React.FC = () => {
     name_si: '',
     name_ta: '',
     level: 'local_authority',
-    province: 'Western',
-    district: 'Colombo',
-    council_type: 'Municipal Council',
-    statutory_authority_id: 'CMC',
+    province: '',
+    district: '',
+    council_type: '',
+    statutory_authority_id: '',
     active: true,
     notes: '',
   });
@@ -73,10 +73,10 @@ export const AdminJurisdictionsPage: React.FC = () => {
       name_si: '',
       name_ta: '',
       level: 'local_authority',
-      province: 'Western',
-      district: 'Colombo',
-      council_type: 'Municipal Council',
-      statutory_authority_id: departments[0]?.id || 'CMC',
+      province: '',
+      district: '',
+      council_type: '',
+      statutory_authority_id: '',
       active: true,
       notes: '',
     });
@@ -312,7 +312,7 @@ export const AdminJurisdictionsPage: React.FC = () => {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. LK-11-CMC"
+                    placeholder="Jurisdiction code"
                     value={formData.code || ''}
                     onChange={(e) => setFormData({ ...formData, code: e.target.value })}
                     className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-sky-500 font-mono"
@@ -343,7 +343,7 @@ export const AdminJurisdictionsPage: React.FC = () => {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Colombo Municipal Council"
+                  placeholder="Jurisdiction name"
                   value={formData.name || ''}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-sky-500"
@@ -357,7 +357,7 @@ export const AdminJurisdictionsPage: React.FC = () => {
                   </label>
                   <input
                     type="text"
-                    placeholder="කොළඹ මහ නගර සභාව"
+                    placeholder="Jurisdiction name in Sinhala"
                     value={formData.name_si || ''}
                     onChange={(e) => setFormData({ ...formData, name_si: e.target.value })}
                     className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-sky-500"
@@ -369,7 +369,7 @@ export const AdminJurisdictionsPage: React.FC = () => {
                   </label>
                   <input
                     type="text"
-                    placeholder="கொழும்பு மாநகர சபை"
+                    placeholder="Jurisdiction name in Tamil"
                     value={formData.name_ta || ''}
                     onChange={(e) => setFormData({ ...formData, name_ta: e.target.value })}
                     className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-sky-500"
@@ -384,7 +384,7 @@ export const AdminJurisdictionsPage: React.FC = () => {
                   </label>
                   <input
                     type="text"
-                    placeholder="Western"
+                    placeholder="Province"
                     value={formData.province || ''}
                     onChange={(e) => setFormData({ ...formData, province: e.target.value })}
                     className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-sky-500"
@@ -396,7 +396,7 @@ export const AdminJurisdictionsPage: React.FC = () => {
                   </label>
                   <input
                     type="text"
-                    placeholder="Colombo"
+                    placeholder="District"
                     value={formData.district || ''}
                     onChange={(e) => setFormData({ ...formData, district: e.target.value })}
                     className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-sky-500"
@@ -411,7 +411,7 @@ export const AdminJurisdictionsPage: React.FC = () => {
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Municipal Council"
+                    placeholder="Council or authority type"
                     value={formData.council_type || ''}
                     onChange={(e) => setFormData({ ...formData, council_type: e.target.value })}
                     className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-sky-500"

@@ -1,85 +1,48 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  HelpCircle,
   Search,
   ChevronDown,
   ChevronUp,
-  ShieldCheck,
   Scale,
-  FileText,
-  Lock,
   ArrowRight,
-  Eye,
-  Sparkles,
-  BookOpen
 } from 'lucide-react';
-import { Card, CardContent } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
+import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
+import { useSiteContent } from '../hooks/useSiteContent';
+
+interface FaqEntry {
+  topic: string;
+  question: string;
+  sinhala_question: string;
+  answer: string;
+}
+
+interface FaqContent {
+  title: string;
+  description: string;
+  topics: Array<{ id: string; label: string }>;
+  items: FaqEntry[];
+  spotlight: {
+    badge: string;
+    title: string;
+    description: string;
+    button: string;
+  };
+}
 
 export const FaqPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [selectedTopic, setSelectedTopic] = useState('all');
   const [openIndex, setOpenIndex] = useState<number | null>(0);
-
-  const faqs = [
-    {
-      topic: 'ai',
-      question: 'Does the AI automatically submit complaints to authorities on its own?',
-      sinhalaQuestion: 'කෘතිම බුද්ධිය (AI) ස්වයංක්‍රීයව පැමිණිලි ආයතන වෙත යවන්නේද?',
-      answer:
-        'No. CivicSense operates strictly under a "Citizen-in-the-Loop" architecture. Gemini Vision only inspects the visual photo evidence to identify damage severity and recommend the proper statutory department. You must inspect, calibrate, edit, and explicitly click "Approve" before any formal complaint is generated or dispatched.',
-    },
-    {
-      topic: 'statutory',
-      question: 'Why was my report classified as a "Personal Case" instead of "Public Infrastructure"?',
-      sinhalaQuestion: 'මගේ වාර්තාව "පුද්ගලික නඩුවක්" ලෙස වර්ගීකරණය වූයේ ඇයි?',
-      answer:
-        'Sri Lankan law defines strict liability boundaries. For instance, under the NWSDB Law No. 2 of 1974, the Water Board is solely liable for water mains up to the consumer water meter. Leaks after the water meter are domestic private property. CivicSense filters these to prevent public funds from being misdirected and provides domestic self-help guidance instead.',
-    },
-    {
-      topic: 'statutory',
-      question: 'How does CivicSense know whether a pothole belongs to the RDA or the Colombo Municipal Council (CMC)?',
-      sinhalaQuestion: 'වලක් RDA එකටද CMC එකටද අයිති බව තීරණය කරන්නේ කෙසේද?',
-      answer:
-        'Under the Road Development Authority Act No. 73 of 1981, the RDA holds exclusive jurisdiction over Class A (inter-provincial) and Class B (arterial connecting) highways, expressways, and bridges. Local and by-roads fall under Municipal Councils or Pradeshiya Sabhas under the Municipal Councils Ordinance No. 29 of 1947. CivicSense evaluates geographic coordinates and road classifications against this legal matrix.',
-    },
-    {
-      topic: 'rti',
-      question: 'How does CivicSense help citizens under the Right to Information (RTI) Act No. 12 of 2016?',
-      sinhalaQuestion: 'තොරතුරු දැනගැනීමේ අයිතිවාසිකම් පනත (RTI) යටතේ CivicSense උපකාරී වන්නේ කෙසේද?',
-      answer:
-        'Every complaint dispatched through CivicSense creates an immutable audit trail with a unique Tracking Reference (CS-LK-XXXXX), timestamp, institutional recipient email, and legislative citations. This serves as admissible documentation when filing formal RTI requests or escalating delays to the relevant Ministry or the Parliamentary Ombudsman.',
-    },
-    {
-      topic: 'privacy',
-      question: 'Is my personal contact information visible to the public or searchable online?',
-      sinhalaQuestion: 'මගේ පුද්ගලික තොරතුරු ප්‍රසිද්ධියේ දිස්වේද?',
-      answer:
-        'No. On public search and tracking pages, citizen emails and telephone numbers are cryptographically masked (e.g., ka***@gmail.com, 077****890). Only the designated public authority receiving your formal complaint can access your verified contact information for official inspection and follow-up.',
-    },
-    {
-      topic: 'statutory',
-      question: 'Why are complaints generated in both English and Sinhala (සිංහල)?',
-      sinhalaQuestion: 'පැමිණිලි ඉංග්‍රීසි සහ සිංහල භාෂා දෙකෙන්ම සකස් කරන්නේ ඇයි?',
-      answer:
-        'Under the Official Languages Act of Sri Lanka, public sector administration communicates primarily in Sinhala and Tamil, alongside English for technical records. Providing bilingual correspondence ensures field engineers and administrative officers can process the report immediately without linguistic delays.',
-    },
-    {
-      topic: 'ai',
-      question: 'What happens if Gemini Vision misinterprets my photo or is not sure?',
-      sinhalaQuestion: 'ඡායාරූපය අපැහැදිලි වුවහොත් කුමක් සිදුවේද?',
-      answer:
-        'If an image is blurred, taken at night, or ambiguous, CivicSense tags the case with "uncertain" status and invites you to provide additional context. You can manually adjust the incident category, describe the defect, or re-upload a clearer image before statutory routing occurs.',
-    },
-  ];
+  const { content, loading, error } = useSiteContent<FaqContent>('faqs');
+  const faqs = content?.items ?? [];
 
   const filteredFaqs = faqs.filter((faq) => {
     const matchesSearch =
       faq.question.toLowerCase().includes(search.toLowerCase()) ||
       faq.answer.toLowerCase().includes(search.toLowerCase()) ||
-      faq.sinhalaQuestion.toLowerCase().includes(search.toLowerCase());
+      faq.sinhala_question.toLowerCase().includes(search.toLowerCase());
     const matchesTopic = selectedTopic === 'all' || faq.topic === selectedTopic;
     return matchesSearch && matchesTopic;
   });
@@ -89,10 +52,10 @@ export const FaqPage: React.FC = () => {
       {/* Header */}
       <div className="text-center max-w-3xl mx-auto space-y-3">
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-          Frequently Asked Questions & Citizen Rights
+          {content?.title}
         </h1>
         <p className="text-xs sm:text-sm text-slate-600">
-          Everything you need to know about CivicSense, statutory routing, citizen privacy safeguards, and Sri Lanka's Right to Information (RTI) legal framework.
+          {content?.description}
         </p>
       </div>
 
@@ -110,13 +73,7 @@ export const FaqPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          {[
-            { id: 'all', label: 'All Topics' },
-            { id: 'ai', label: 'AI & Vision' },
-            { id: 'statutory', label: 'Statutory Routing' },
-            { id: 'rti', label: 'RTI Act 2016' },
-            { id: 'privacy', label: 'Privacy' },
-          ].map((topic) => (
+          {(content?.topics ?? []).map((topic) => (
             <button
               key={topic.id}
               onClick={() => setSelectedTopic(topic.id)}
@@ -134,6 +91,11 @@ export const FaqPage: React.FC = () => {
 
       {/* FAQ Accordions */}
       <div className="space-y-3">
+        {loading && <p className="text-sm text-slate-500">Loading FAQs...</p>}
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        {!loading && !error && filteredFaqs.length === 0 && (
+          <p className="text-sm text-slate-500">No FAQ entries match your search.</p>
+        )}
         {filteredFaqs.map((faq, idx) => {
           const isOpen = openIndex === idx;
           return (
@@ -146,7 +108,7 @@ export const FaqPage: React.FC = () => {
                   <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
                     {faq.question}
                   </h3>
-                  <p className="text-xs text-teal-700 font-medium">{faq.sinhalaQuestion}</p>
+                  <p className="text-xs text-teal-700 font-medium">{faq.sinhala_question}</p>
                 </div>
                 <div className="p-1 rounded-md text-slate-400 shrink-0">
                   {isOpen ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
@@ -168,19 +130,19 @@ export const FaqPage: React.FC = () => {
         <div className="space-y-2 max-w-2xl">
           <div className="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-300 text-xs font-semibold border border-teal-500/30">
             <Scale className="w-3.5 h-3.5" />
-            <span>Right to Information Act No. 12 of 2016</span>
+            <span>{content?.spotlight.badge}</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
-            Hold Public Authorities Accountable
+            {content?.spotlight.title}
           </h2>
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Citizens in Sri Lanka have a constitutional right to demand progress reports on public hazards affecting safety. All CivicSense complaints provide statutory timestamps and evidence logs for official RTI submissions.
+            {content?.spotlight.description}
           </p>
         </div>
 
         <Link to="/report" className="shrink-0">
           <Button variant="primary" size="lg" className="text-xs font-semibold py-2.5 px-5 bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold border-none">
-            <span>File an Incident Report</span>
+            <span>{content?.spotlight.button}</span>
             <ArrowRight className="w-4 h-4 ml-1.5" />
           </Button>
         </Link>

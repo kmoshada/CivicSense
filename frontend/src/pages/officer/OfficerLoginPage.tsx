@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Lock, Mail, AlertCircle, Building2, ChevronRight, Loader2 } from 'lucide-react';
-import { useOfficerAuth, STATUTORY_OFFICERS } from '../../contexts/OfficerAuthContext';
+import { Lock, Mail, AlertCircle, Loader2 } from 'lucide-react';
+import { useOfficerAuth } from '../../contexts/OfficerAuthContext';
 import { Button } from '../../components/ui/Button';
 import { useToast } from '../../contexts/ToastContext';
 
 export const OfficerLoginPage: React.FC = () => {
   const { toast } = useToast();
-  const { login, loginAsDemo, isAuthenticated } = useOfficerAuth();
+  const { login, isAuthenticated } = useOfficerAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -43,23 +43,6 @@ export const OfficerLoginPage: React.FC = () => {
     }
   };
 
-  const handleSelectDemo = async (key: keyof typeof STATUTORY_OFFICERS) => {
-    setSubmitting(true);
-    setError(null);
-    try {
-      await loginAsDemo(key);
-      const officer = STATUTORY_OFFICERS[key];
-      toast.success(`Authenticated as ${officer.name} (${officer.departmentName})`);
-      navigate('/officer/dashboard', { replace: true });
-    } catch (err: any) {
-      const msg = err.response?.data?.detail || err.message || 'Demo officer sign-in failed.';
-      setError(msg);
-      toast.error(msg);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6 lg:p-8">
       <div className="w-full max-w-4xl bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-2">
@@ -76,7 +59,7 @@ export const OfficerLoginPage: React.FC = () => {
                 OFFICER CONSOLE
               </span>
               <h3 className="text-base font-bold text-slate-800">Statutory Authority Officers</h3>
-              <p className="text-xs text-slate-500 mt-0.5">RDA, CMC, NWSDB, CEB Incident Triage & Demarcation</p>
+              <p className="text-xs text-slate-500 mt-0.5">Departmental incident review and routing</p>
             </div>
           </div>
         </div>
@@ -105,7 +88,7 @@ export const OfficerLoginPage: React.FC = () => {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="rda.officer@rda.gov.lk"
+                    placeholder="Officer email address"
                     className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-500"
                     required
                   />
@@ -135,33 +118,6 @@ export const OfficerLoginPage: React.FC = () => {
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Authenticate Session'}
               </Button>
             </form>
-
-            {/* Quick Demo Selector */}
-            <div className="pt-2">
-              <div className="relative flex items-center my-3">
-                <div className="flex-grow border-t border-slate-200" />
-                <span className="flex-shrink mx-3 text-[10px] text-slate-400 uppercase font-semibold">Demo Profiles</span>
-                <div className="flex-grow border-t border-slate-200" />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                {(Object.keys(STATUTORY_OFFICERS) as Array<keyof typeof STATUTORY_OFFICERS>).slice(0, 4).map((key) => {
-                  const off = STATUTORY_OFFICERS[key];
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => handleSelectDemo(key)}
-                      disabled={submitting}
-                      className="text-left p-2 rounded-lg border border-slate-200 bg-slate-50/60 hover:bg-slate-100 hover:border-slate-300 transition text-[11px] disabled:opacity-50 cursor-pointer"
-                    >
-                      <span className="font-semibold text-slate-800 block truncate">{off.departmentCode}</span>
-                      <span className="text-slate-500 text-[10px] block truncate">{off.name.split(' ')[1] || off.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
 
             <div className="text-center pt-2 border-t border-slate-100">
               <Link to="/" className="text-xs text-slate-400 hover:text-slate-600">

@@ -36,7 +36,7 @@ export const LoginIllustration: React.FC<LoginIllustrationProps> = ({
     {
       icon: <Scale className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />,
       title: 'Legal Jurisdiction Routing',
-      desc: 'Enforces statutory boundaries (RDA Act, NWSDB Act, Municipal Ordinances).',
+      desc: 'Uses the configured routing rules and authority records.',
     },
   ],
   quote,

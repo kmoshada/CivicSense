@@ -26,7 +26,8 @@
       "route a",
       "route b",
       "expressway"
-    ]
+    ],
+    "match_without_pattern": false
   },
   {
     "id": "RULE_WPRDA_PROVINCIAL_ROAD",
@@ -45,7 +46,8 @@
       "provincial road",
       "prda",
       "wprda"
-    ]
+    ],
+    "match_without_pattern": false
   },
   {
     "id": "RULE_CMC_MUNICIPAL_ROADS",
@@ -72,7 +74,8 @@
       "borella lane",
       "flower road",
       "ward"
-    ]
+    ],
+    "match_without_pattern": false
   },
   {
     "id": "RULE_NWSDB_PUBLIC_MAINS",
@@ -93,7 +96,8 @@
       "feeder pipe",
       "pre_meter",
       "under street"
-    ]
+    ],
+    "match_without_pattern": true
   },
   {
     "id": "RULE_PERSONAL_DOMESTIC_WATER",
@@ -117,7 +121,17 @@
       "front yard",
       "private compound",
       "residence"
-    ]
+    ],
+    "private_boundary_keywords": [
+      "garden",
+      "kitchen",
+      "inside",
+      "compound",
+      "residence",
+      "post_meter"
+    ],
+    "recommended_action": "Shut off the internal stopcock valve and contact a licensed private plumber.",
+    "match_without_pattern": false
   },
   {
     "id": "RULE_CMC_GARBAGE_COLLECTION",
@@ -137,7 +151,8 @@
       "pavement",
       "lane",
       "market"
-    ]
+    ],
+    "match_without_pattern": false
   },
   {
     "id": "RULE_CMC_STREETLIGHTING",
@@ -156,7 +171,8 @@
       "dark street",
       "lane",
       "avenue"
-    ]
+    ],
+    "match_without_pattern": false
   },
   {
     "id": "RULE_CMC_DRAINAGE",
@@ -175,7 +191,8 @@
       "culvert",
       "stormwater",
       "canal inlet"
-    ]
+    ],
+    "match_without_pattern": false
   },
   {
     "id": "RULE_CEB_POWER_INFRASTRUCTURE",
@@ -195,7 +212,8 @@
       "sparking wire",
       "cable sag",
       "electricity post"
-    ]
+    ],
+    "match_without_pattern": false
   },
   {
     "id": "RULE_DEMO_UNVERIFIED_COUNCIL",
@@ -213,6 +231,7 @@
       "mount lavinia",
       "ratmalana local by-road",
       "station road dehiwala"
-    ]
+    ],
+    "match_without_pattern": false
   }
 ]

@@ -7,7 +7,6 @@ from app.models.schemas import (
     IncidentLocation,
     RouteIncidentRequest,
     RouteIncidentResponse,
-    IncidentCategoryEnum,
 )
 from app.database.store import store
 
@@ -31,6 +30,59 @@ class RoutingEngine:
             if d.id != exclude_dept_id and d.verification_status == "verified":
                 alternatives.append(d)
         return alternatives[:3]
+
+    @staticmethod
+    def _rules_for_category(category: str) -> List[Dict[str, Any]]:
+        return sorted(
+            (rule for rule in store.get_routing_rules()
+             if str(rule.get("incident_category", "")).lower() == category.lower()),
+            key=lambda rule: rule.get("priority", 0),
+            reverse=True,
+        )
+
+    @staticmethod
+    def _matches_patterns(search_text: str, patterns: List[str]) -> bool:
+        for pattern in patterns:
+            if pattern.startswith("\\b") or "\\" in pattern:
+                if re.search(pattern, search_text, re.IGNORECASE):
+                    return True
+            elif pattern.lower() in search_text:
+                return True
+        return False
+
+    @staticmethod
+    def _personal_case_response(rule: Optional[Dict[str, Any]]) -> RouteIncidentResponse:
+        if not rule:
+            reason = "This incident is classified as personal property and is not eligible for public-authority dispatch."
+        else:
+            reason = f"{rule.get('description', '')} Governed by {rule.get('statutory_act', '')}."
+            recommended_action = rule.get("recommended_action")
+            if recommended_action:
+                reason = f"{reason} {recommended_action}"
+        return RouteIncidentResponse(
+            success=True,
+            routing_status="personal_case",
+            recommended_department=None,
+            alternative_departments=[],
+            routing_reason=reason.strip(),
+            confidence=0.95,
+            verification_status="personal",
+            requires_manual_review=False,
+            missing_information=[],
+        )
+
+    def _manual_review_response(self, reason: str, missing_information: Optional[List[str]] = None) -> RouteIncidentResponse:
+        return RouteIncidentResponse(
+            success=True,
+            routing_status="manual_review_required",
+            recommended_department=None,
+            alternative_departments=self._get_alternatives(),
+            routing_reason=reason,
+            confidence=0.3,
+            verification_status="manual_review",
+            requires_manual_review=True,
+            missing_information=missing_information or [],
+        )
 
     def route_incident(self, request: RouteIncidentRequest) -> RouteIncidentResponse:
         """
@@ -76,23 +128,19 @@ class RoutingEngine:
                 missing_information=["valid_coordinates"]
             )
 
-        # 3. Sri Lankan Territorial Boundary Check (Lat: 5.8 - 10.0, Lon: 79.5 - 82.1)
-        if not (5.8 <= lat <= 10.0 and 79.5 <= lon <= 82.1):
-            logger.warning(f"Routing check: coordinates ({lat}, {lon}) outside Sri Lanka.")
-            return RouteIncidentResponse(
-                success=True,
-                routing_status="manual_review_required",
-                recommended_department=None,
-                alternative_departments=[],
-                routing_reason=(
-                    f"Selected coordinates ({lat:.4f}, {lon:.4f}) lie outside the territorial jurisdiction "
-                    "of Sri Lanka (5.8°N - 10.0°N, 79.5°E - 82.1°E). CivicSense exclusively routes within "
-                    "Sri Lankan statutory authorities."
-                ),
-                confidence=0.0,
-                verification_status="manual_review",
-                requires_manual_review=True,
-                missing_information=["location_outside_sri_lanka"]
+        # 3. Validate against the configured operating territory.
+        routing_config = store.get_site_content("routing_config")
+        territory_bounds = routing_config.get("territory_bounds") if routing_config else None
+        if not territory_bounds:
+            raise RuntimeError("Required routing_config territory_bounds are missing from the database.")
+        if not (
+            territory_bounds["min_latitude"] <= lat <= territory_bounds["max_latitude"]
+            and territory_bounds["min_longitude"] <= lon <= territory_bounds["max_longitude"]
+        ):
+            logger.warning("Routing check: coordinates (%s, %s) are outside the configured territory.", lat, lon)
+            return self._manual_review_response(
+                f"Selected coordinates ({lat:.4f}, {lon:.4f}) are outside the configured service territory ({routing_config['territory_name']}).",
+                [routing_config["outside_territory_missing_information"]],
             )
 
         # 4. Citizen Confirmation Check
@@ -111,197 +159,79 @@ class RoutingEngine:
             )
 
         # 5. Category Validity Check
-        valid_categories = [e.value for e in IncidentCategoryEnum]
-        cat_lower = request.incident_category.lower().strip()
-        if cat_lower not in valid_categories or cat_lower == "unknown":
-            logger.warning(f"Routing failed: unclassified category '{request.incident_category}'.")
-            return RouteIncidentResponse(
-                success=True,
-                routing_status="manual_review_required",
-                recommended_department=None,
-                alternative_departments=self._get_alternatives(),
-                routing_reason=f"Incident category '{request.incident_category}' is unclassified. Deterministic statutory routing requires a verified incident category.",
-                confidence=0.0,
-                verification_status="manual_review",
-                requires_manual_review=True,
-                missing_information=["incident_category"]
+        cat_lower = str(request.incident_category).lower().strip()
+        rules = self._rules_for_category(cat_lower)
+        if not rules:
+            logger.warning("Routing failed: no database rules for category '%s'.", cat_lower)
+            return self._manual_review_response(
+                f"Incident category '{cat_lower}' has no configured routing rules.",
+                ["incident_category"],
             )
 
         # 6. Case Type: Personal / Private Property Demarcation Check
         case_type_lower = (request.case_type or "public").lower().strip()
         if case_type_lower == "personal":
-            logger.info("Routing decision: Personal property case. Bypassing public dispatch.")
-            reason = (
-                "Classified as a private property / personal incident. Public municipal and statutory utility "
-                "authorities (RDA, CMC, NWSDB) do not service domestic private assets downstream of demarcation boundaries."
+            private_rule = next(
+                (rule for rule in rules if rule.get("jurisdiction_type") == "private_property"),
+                None,
             )
-            if "water" in cat_lower:
-                reason = (
-                    "Private domestic plumbing leak detected (downstream of consumer water meter). Under NWSDB "
-                    "Customer By-Laws (Act No. 2 of 1974), public utility repair crews cannot be dispatched to "
-                    "private premises. Recommended next step: Immediately close the main domestic stopcock / isolation "
-                    "valve and engage a certified private plumber."
-                )
-            return RouteIncidentResponse(
-                success=True,
-                routing_status="personal_case",
-                recommended_department=None,
-                alternative_departments=[],
-                routing_reason=reason,
-                confidence=0.95,
-                verification_status="personal",
-                requires_manual_review=False,
-                missing_information=[]
-            )
+            return self._personal_case_response(private_rule)
 
         # 7. Uncertain Boundary Case Type
         if case_type_lower == "uncertain":
             logger.info("Routing decision: Uncertain case type requires manual review.")
-            return RouteIncidentResponse(
-                success=True,
-                routing_status="manual_review_required",
-                recommended_department=None,
-                alternative_departments=self._get_alternatives(),
-                routing_reason=(
-                    "Boundary demarcation is uncertain (whether public infrastructure or private property). "
-                    "Statutory authorities require boundary verification before dispatching maintenance crews. "
-                    "Transferred to civic triage officer for manual determination."
-                ),
-                confidence=0.4,
-                verification_status="manual_review",
-                requires_manual_review=True,
-                missing_information=["boundary_demarcation (public vs private)"]
+            return self._manual_review_response(
+                "The incident boundary is uncertain and requires manual review.",
+                ["boundary_demarcation"],
             )
 
         # 8. Deterministic Pattern & Jurisdiction Matching
         search_text = f"{effective_location.road_name or ''} {effective_location.landmark or ''}".lower()
-        rules = store.routing_rules
-
-        # Sort rules by priority descending
-        sorted_rules = sorted(rules, key=lambda r: r.get("priority", 0), reverse=True)
-
-        for rule in sorted_rules:
-            rule_cat = rule.get("incident_category", "").lower()
-            if rule_cat != cat_lower:
+        for rule in rules:
+            patterns = rule.get("match_patterns", [])
+            private_keywords = rule.get("private_boundary_keywords", [])
+            matched = self._matches_patterns(search_text, patterns)
+            matched = matched or any(keyword.lower() in search_text for keyword in private_keywords)
+            matched = matched or bool(rule.get("match_without_pattern"))
+            if not matched:
                 continue
 
-            patterns = rule.get("match_patterns", [])
-            pattern_matched = False
+            if rule.get("jurisdiction_type") == "private_property":
+                return self._personal_case_response(rule)
 
-            # For water leaks, if case_type is confirmed public and patterns include "pre_meter" or "main road"
-            if cat_lower == "water_leak" and case_type_lower == "public":
-                # If explicit private keyword appears in search text, match private
-                if any(kw in search_text for kw in ["garden", "kitchen", "inside", "compound", "residence", "post_meter"]):
-                    if rule.get("id") == "RULE_PERSONAL_DOMESTIC_WATER":
-                        pattern_matched = True
-                elif rule.get("id") == "RULE_NWSDB_PUBLIC_MAINS":
-                    pattern_matched = True
+            department_id = rule.get("department_id")
+            department = store.get_department_by_id(department_id) if department_id else None
+            rule_status = rule.get("verification_status", "unverified")
+            department_status = department.verification_status if department else "unverified"
+            is_unverified = rule_status != "verified" or department_status != "verified"
 
-            if not pattern_matched:
-                for pat in patterns:
-                    # Check regex or simple substring
-                    if pat.startswith("\\b") or "\\" in pat:
-                        if re.search(pat, search_text, re.IGNORECASE):
-                            pattern_matched = True
-                            break
-                    else:
-                        if pat.lower() in search_text:
-                            pattern_matched = True
-                            break
-
-            if pattern_matched:
-                dept_id = rule.get("department_id")
-                if dept_id == "private_case":
-                    return RouteIncidentResponse(
-                        success=True,
-                        routing_status="personal_case",
-                        recommended_department=None,
-                        alternative_departments=[],
-                        routing_reason=f"{rule.get('description')}. Governed by {rule.get('statutory_act')}.",
-                        confidence=0.95,
-                        verification_status="personal",
-                        requires_manual_review=False,
-                        missing_information=[]
-                    )
-
-                dept = store.get_department_by_id(dept_id)
-                rule_status = rule.get("verification_status", "verified")
-                dept_status = dept.verification_status if dept else "unverified"
-
-                # Check for UNVERIFIED department safeguard
-                if rule_status == "unverified" or dept_status == "unverified":
-                    logger.warning(
-                        f"Unverified department matched: {dept_id}. Flagging for manual review."
-                    )
-                    return RouteIncidentResponse(
-                        success=True,
-                        routing_status="manual_review_required",
-                        recommended_department=dept,
-                        alternative_departments=self._get_alternatives(dept_id),
-                        routing_reason=(
-                            f"Matched demonstration local authority rule ({rule.get('statutory_act')}). "
-                            f"Department '{dept.name if dept else dept_id}' is an UNVERIFIED record. "
-                            "In accordance with statutory safety guidelines, complaints cannot be automatically dispatched "
-                            "to unverified contact details. Manual triage officer verification is required."
-                        ),
-                        confidence=0.5,
-                        verification_status="unverified",
-                        requires_manual_review=True,
-                        missing_information=["official_authority_verification"]
-                    )
-
-                # Verified Department Recommendation
-                logger.info(f"Verified department matched: {dept_id} via rule {rule.get('id')}.")
-                return RouteIncidentResponse(
-                    success=True,
-                    routing_status="routed",
-                    recommended_department=dept,
-                    alternative_departments=self._get_alternatives(dept_id),
-                    routing_reason=(
-                        f"{rule.get('description')} "
-                        f"Statutorily governed by {rule.get('statutory_act')}."
-                    ),
-                    confidence=0.95,
-                    verification_status="verified",
-                    requires_manual_review=False,
-                    missing_information=[]
+            if not department:
+                return self._manual_review_response(
+                    f"Matched routing rule '{rule.get('id')}' has no configured department record.",
+                    ["department_record"],
                 )
 
-        # 9. Fallback: If no rule matched the search text
-        logger.info(f"No specific rule pattern matched search text '{search_text}'. Evaluating fallback.")
+            reason = f"{rule.get('description', '')} Statutorily governed by {rule.get('statutory_act', '')}."
+            if is_unverified:
+                logger.warning("Unverified department matched: %s.", department_id)
+                reason = f"{reason} The configured department record is unverified and requires manual review."
 
-        # Default fallback for public water leaks without specific road pattern -> NWSDB
-        if cat_lower == "water_leak" and case_type_lower == "public":
-            nwsdb = store.get_department_by_id("nwsdb")
-            if nwsdb:
-                return RouteIncidentResponse(
-                    success=True,
-                    routing_status="routed",
-                    recommended_department=nwsdb,
-                    alternative_departments=self._get_alternatives("nwsdb"),
-                    routing_reason="Public water supply issue identified on public road reserve. Statutorily governed by National Water Supply and Drainage Board Act No. 2 of 1974.",
-                    confidence=0.90,
-                    verification_status="verified",
-                    requires_manual_review=False,
-                    missing_information=[]
-                )
+            return RouteIncidentResponse(
+                success=True,
+                routing_status="manual_review_required" if is_unverified else "routed",
+                recommended_department=department,
+                alternative_departments=self._get_alternatives(department_id),
+                routing_reason=reason.strip(),
+                confidence=0.5 if is_unverified else 0.95,
+                verification_status="unverified" if is_unverified else "verified",
+                requires_manual_review=is_unverified,
+                missing_information=["official_authority_verification"] if is_unverified else [],
+            )
 
-        # For unmatched roads or categories
-        logger.warning(f"Jurisdiction unknown for category '{cat_lower}' with location '{search_text}'.")
-        return RouteIncidentResponse(
-            success=True,
-            routing_status="manual_review_required",
-            recommended_department=None,
-            alternative_departments=self._get_alternatives(),
-            routing_reason=(
-                f"Location '{search_text or 'unnamed'}' could not be deterministically matched to a verified "
-                "statutory jurisdiction (e.g. RDA Class A/B, Provincial Class C/D, or Municipal by-road). "
-                "Transferred to civic triage officer for manual jurisdictional determination."
-            ),
-            confidence=0.3,
-            verification_status="manual_review",
-            requires_manual_review=True,
-            missing_information=["road_hierarchy", "jurisdiction_boundary"]
+        logger.warning("No routing rule matched category '%s' and location '%s'.", cat_lower, search_text)
+        return self._manual_review_response(
+            "No configured routing rule matched the supplied incident category and location.",
+            ["jurisdiction_rule"],
         )
 
     @staticmethod
@@ -315,79 +245,86 @@ class RoutingEngine:
         Phase 1 backward-compatible jurisdiction evaluation.
         """
         loc_lower = location.lower()
-        cat_lower = category.lower()
+        category_id = category.strip().lower()
+        category_content = store.get_site_content("incident_categories") or {}
+        categories = category_content.get("items", [])
+        for item in categories:
+            if (
+                category_id == str(item.get("id", "")).lower()
+                or category_id == str(item.get("label", "")).lower()
+                or any(str(keyword).lower() in category_id for keyword in item.get("keywords", []))
+            ):
+                category_id = str(item.get("id", "")).lower()
+                break
 
-        # Rule 1: Private Water vs Public Mains
-        if ("water" in cat_lower or "pipe" in loc_lower or "leak" in loc_lower) and (
-            is_private_property or boundary_position == "post_meter" or "garden" in loc_lower or "house" in loc_lower or "residential" in loc_lower
-        ):
-            return AuthorityRoutingResult(
-                authority_id="private_case",
-                authority_name="Private Domestic Repair (Exempt from NWSDB)",
-                department_name="Household Maintenance & Licensed Plumber",
-                authority_email="N/A - Private Household",
-                authority_phone="Emergency Main Valve Shutoff Required",
-                jurisdiction_type="Private Domestic Property",
-                is_private_property=True,
-                statutory_basis="NWSDB Customer Service By-Laws (Act No. 2 of 1974) - NWSDB responsibility terminates at the boundary consumer water meter.",
-                jurisdiction_reasoning="This pipe leak is situated on private property downstream of the utility water meter. Submitting this to NWSDB (1939) will cause delay or rejection. The citizen should shut their isolation stopcock and hire a private licensed plumber.",
-                recommended_action="Shut off internal stopcock valve. Contact local domestic plumbing service."
-            )
+        rules = RoutingEngine._rules_for_category(category_id)
+        search_text = f"{location} {boundary_position}".lower()
+        private_requested = is_private_property or boundary_position.strip().lower() == "post_meter"
+        private_rule = next(
+            (rule for rule in rules if rule.get("jurisdiction_type") == "private_property"),
+            None,
+        )
 
-        # Rule 2: Public Mains Water Leak
-        if "water" in cat_lower or "water leak" in loc_lower or "mains" in loc_lower:
-            nwsdb = store.get_department_by_id("nwsdb")
-            return AuthorityRoutingResult(
-                authority_id="nwsdb",
-                authority_name="National Water Supply and Drainage Board (NWSDB)",
-                department_name="Emergency Water Distribution Division",
-                authority_email=nwsdb.contact_email if nwsdb else "complaints@waterboard.lk",
-                authority_phone=nwsdb.hotline if nwsdb else "1939",
-                jurisdiction_type="Public Distribution Utility",
-                is_private_property=False,
-                statutory_basis="National Water Supply and Drainage Board Act No. 2 of 1974.",
-                jurisdiction_reasoning="Public water distribution main rupture located on public road reserve before customer meters. Mandated for urgent NWSDB repair gang dispatch.",
-                recommended_action="Dispatch emergency repair ticket to NWSDB Call Center (1939)."
-            )
+        matched_rule = None
+        if private_requested and private_rule:
+            matched_rule = private_rule
+        else:
+            for rule in rules:
+                patterns = rule.get("match_patterns", [])
+                private_keywords = rule.get("private_boundary_keywords", [])
+                if (
+                    RoutingEngine._matches_patterns(search_text, patterns)
+                    or any(str(keyword).lower() in search_text for keyword in private_keywords)
+                    or bool(rule.get("match_without_pattern"))
+                ):
+                    matched_rule = rule
+                    break
 
-        # Rule 3: National Highway (Class A / Class B) vs Municipal Roads
-        national_highway_keywords = [
-            "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9",
-            "galle road", "kandy road", "negombo road", "high level road",
-            "low level road", "baseline road", "marine drive", "kotte road",
-            "route a", "route b", "highway"
-        ]
+        if matched_rule:
+            department_id = matched_rule.get("department_id")
+            department = store.get_department_by_id(department_id) if department_id else None
+            is_private = matched_rule.get("jurisdiction_type") == "private_property"
+            if is_private:
+                recommended_action = matched_rule.get("recommended_action", "")
+                if not recommended_action:
+                    recommended_action = ""
+                return AuthorityRoutingResult(
+                    authority_id=department_id or "",
+                    authority_name=matched_rule.get("jurisdiction_type", "").replace("_", " "),
+                    department_name=matched_rule.get("jurisdiction_type", "").replace("_", " "),
+                    authority_email="",
+                    authority_phone="",
+                    jurisdiction_type=matched_rule.get("jurisdiction_type", ""),
+                    is_private_property=True,
+                    statutory_basis=matched_rule.get("statutory_act", ""),
+                    jurisdiction_reasoning=matched_rule.get("description", ""),
+                    recommended_action=recommended_action,
+                )
+            if department:
+                return AuthorityRoutingResult(
+                    authority_id=department.id,
+                    authority_name=department.name,
+                    department_name=department.name,
+                    authority_email=department.official_email or department.contact_email or "",
+                    authority_phone=department.hotline or department.official_phone or department.phone or "",
+                    jurisdiction_type=matched_rule.get("jurisdiction_type", ""),
+                    is_private_property=False,
+                    statutory_basis=matched_rule.get("statutory_act", ""),
+                    jurisdiction_reasoning=matched_rule.get("description", ""),
+                    recommended_action=matched_rule.get("recommended_action", ""),
+                )
 
-        is_national_highway = any(kw in loc_lower for kw in national_highway_keywords)
-
-        if is_national_highway or "rda" in cat_lower:
-            rda = store.get_department_by_id("rda")
-            return AuthorityRoutingResult(
-                authority_id="rda",
-                authority_name="Road Development Authority (RDA)",
-                department_name="Highway Maintenance Division (Western Province)",
-                authority_email=rda.contact_email if rda else "info@rda.gov.lk",
-                authority_phone=rda.hotline if rda else "1997",
-                jurisdiction_type="Class A/B National Highway",
-                is_private_property=False,
-                statutory_basis="Road Development Authority Act No. 73 of 1981 - National arterial road infrastructure is the exclusive mandate of the RDA.",
-                jurisdiction_reasoning="Verified as a Class A / Class B National Arterial Highway. Municipal Councils (e.g., CMC) lack statutory jurisdiction over carriageway resurfacing on national arterial corridors. Direct escalation to RDA is legally required.",
-                recommended_action="Transmit high-priority road remediation notice to RDA Executive Engineer."
-            )
-
-        # Rule 4: Local Municipal Road / Municipal Council (CMC / UC)
-        cmc = store.get_department_by_id("cmc")
         return AuthorityRoutingResult(
-            authority_id="cmc",
-            authority_name="Colombo Municipal Council (CMC)",
-            department_name="Municipal Engineering Works Division",
-            authority_email=cmc.contact_email if cmc else "municipalcommissioner@colombo.mc.gov.lk",
-            authority_phone=cmc.hotline if cmc else "1910",
-            jurisdiction_type="Municipal By-Road / Local Council Road",
+            authority_id="manual_review",
+            authority_name="Manual review required",
+            department_name="Unassigned",
+            authority_email="",
+            authority_phone="",
+            jurisdiction_type="",
             is_private_property=False,
-            statutory_basis="Municipal Councils Ordinance No. 29 of 1947 - Local by-roads, lanes, and municipal drainage belong to local government.",
-            jurisdiction_reasoning="Identified as a municipal by-road or local residential avenue falling within municipal council ward boundaries.",
-            recommended_action="Submit service request to Municipal Works Engineer."
+            statutory_basis="",
+            jurisdiction_reasoning="No configured routing rule matched the supplied category and location.",
+            recommended_action="Submit the incident for manual review.",
         )
 
 

@@ -1,0 +1,417 @@
+[
+  {
+    "key": "faqs",
+    "title": "Frequently Asked Questions & Citizen Rights",
+    "description": "Answers about CivicSense, statutory routing, citizen privacy safeguards, and Sri Lanka's Right to Information framework.",
+    "topics": [
+      { "id": "all", "label": "All Topics" },
+      { "id": "ai", "label": "AI & Vision" },
+      { "id": "statutory", "label": "Statutory Routing" },
+      { "id": "rti", "label": "RTI" },
+      { "id": "privacy", "label": "Privacy" }
+    ],
+    "spotlight": {
+      "badge": "Right to Information Act No. 12 of 2016",
+      "title": "Hold Public Authorities Accountable",
+      "description": "Citizens can request progress reports on public hazards affecting safety. CivicSense complaints provide statutory timestamps and evidence logs for official information requests.",
+      "button": "File an Incident Report"
+    },
+    "items": [
+      {
+        "topic": "ai",
+        "question": "Does the AI automatically submit complaints to authorities on its own?",
+        "sinhala_question": "කෘතිම බුද්ධිය (AI) ස්වයංක්‍රීයව පැමිණිලි ආයතන වෙත යවන්නේද?",
+        "answer": "No. CivicSense operates strictly under a Citizen-in-the-Loop architecture. Gemini Vision only inspects the visual photo evidence to identify damage severity and recommend the proper statutory department. You must inspect, calibrate, edit, and explicitly click Approve before any formal complaint is generated or dispatched."
+      },
+      {
+        "topic": "statutory",
+        "question": "Why was my report classified as a Personal Case instead of Public Infrastructure?",
+        "sinhala_question": "මගේ වාර්තාව පුද්ගලික නඩුවක් ලෙස වර්ගීකරණය වූයේ ඇයි?",
+        "answer": "Sri Lankan law defines strict liability boundaries. For instance, under the NWSDB Law No. 2 of 1974, the Water Board is solely liable for water mains up to the consumer water meter. Leaks after the water meter are domestic private property. CivicSense filters these to prevent public funds from being misdirected and provides domestic self-help guidance instead."
+      },
+      {
+        "topic": "statutory",
+        "question": "How does CivicSense know whether a pothole belongs to the RDA or the Colombo Municipal Council (CMC)?",
+        "sinhala_question": "වලක් RDA එකටද CMC එකටද අයිති බව තීරණය කරන්නේ කෙසේද?",
+        "answer": "Under the Road Development Authority Act No. 73 of 1981, the RDA holds exclusive jurisdiction over Class A (inter-provincial) and Class B (arterial connecting) highways, expressways, and bridges. Local and by-roads fall under Municipal Councils or Pradeshiya Sabhas under the Municipal Councils Ordinance No. 29 of 1947. CivicSense evaluates geographic coordinates and road classifications against this legal matrix."
+      },
+      {
+        "topic": "rti",
+        "question": "How does CivicSense help citizens under the Right to Information (RTI) Act No. 12 of 2016?",
+        "sinhala_question": "තොරතුරු දැනගැනීමේ අයිතිවාසිකම් පනත (RTI) යටතේ CivicSense උපකාරී වන්නේ කෙසේද?",
+        "answer": "Every complaint dispatched through CivicSense creates an immutable audit trail with a unique Tracking Reference, timestamp, institutional recipient email, and legislative citations. This serves as admissible documentation when filing formal RTI requests or escalating delays to the relevant Ministry or the Parliamentary Ombudsman."
+      },
+      {
+        "topic": "privacy",
+        "question": "Is my personal contact information visible to the public or searchable online?",
+        "sinhala_question": "මගේ පුද්ගලික තොරතුරු ප්‍රසිද්ධියේ දිස්වේද?",
+        "answer": "No. On public search and tracking pages, citizen emails and telephone numbers are cryptographically masked. Only the designated public authority receiving your formal complaint can access your verified contact information for official inspection and follow-up."
+      },
+      {
+        "topic": "statutory",
+        "question": "Why are complaints generated in both English and Sinhala?",
+        "sinhala_question": "පැමිණිලි ඉංග්‍රීසි සහ සිංහල භාෂා දෙකෙන්ම සකස් කරන්නේ ඇයි?",
+        "answer": "Under the Official Languages Act of Sri Lanka, public sector administration communicates primarily in Sinhala and Tamil, alongside English for technical records. Providing bilingual correspondence ensures field engineers and administrative officers can process the report immediately without linguistic delays."
+      },
+      {
+        "topic": "ai",
+        "question": "What happens if Gemini Vision misinterprets my photo or is not sure?",
+        "sinhala_question": "ඡායාරූපය අපැහැදිලි වුවහොත් කුමක් සිදුවේද?",
+        "answer": "If an image is blurred, taken at night, or ambiguous, CivicSense tags the case as uncertain and invites you to provide additional context. You can manually adjust the incident category, describe the defect, or re-upload a clearer image before statutory routing occurs."
+      }
+    ]
+  },
+  {
+    "key": "how_it_works",
+    "title": "How CivicSense Works",
+    "description": "CivicSense connects citizens and public authorities through incident analysis, statutory boundary verification, and citizen-approved dispatch.",
+    "comparison": {
+      "title": "Why Conventional Civic Reporting Fails",
+      "description": "Reports can be delayed when they lack jurisdiction context or are submitted to the wrong department.",
+      "left_title": "Generic Complaint Systems",
+      "left_points": [
+        "Citizens must determine which authority owns a road.",
+        "Private-property issues may be misdirected to public authorities.",
+        "Reports may lack legislative context and formal formatting.",
+        "Tracking and accountability information may be limited."
+      ],
+      "right_title": "CivicSense Statutory Triage",
+      "right_points": [
+        "Checks incident details against configured routing rules.",
+        "Uses visible evidence without inferring a location.",
+        "Prepares complaint drafts for citizen review.",
+        "Requires citizen approval before dispatch."
+      ]
+    },
+    "call_to_action": {
+      "title": "Ready to Report an Incident?",
+      "description": "Share an incident location and evidence to help the relevant public authority review it.",
+      "report_button": "Report an Incident",
+      "rules_button": "View Statutory Rules"
+    },
+    "steps": [
+      {
+        "step": "01",
+        "icon": "camera",
+        "title": "Multimodal Visual Evidence Capture",
+        "sinhala_title": "දෘශ්‍ය සාක්ෂි ග්‍රහණය කරගැනීම",
+        "description": "Upload or capture an on-site photo of the infrastructure defect. Gemini Vision analyzes the visible physical damage, detects hazards, and estimates severity without hallucinating GPS coordinates or fabricating street addresses.",
+        "tag": "Gemini Multimodal AI",
+        "color": "from-sky-500 to-blue-600",
+        "badge_color": "bg-sky-100 text-sky-800 border-sky-200",
+        "highlights": [
+          "Visible physical damage categorization",
+          "Objective severity assessment (Low, Moderate, High, Critical)",
+          "Zero GPS hallucination — location is citizen-confirmed"
+        ]
+      },
+      {
+        "step": "02",
+        "icon": "scale",
+        "title": "Public vs. Private Demarcation",
+        "sinhala_title": "පොදු සහ පුද්ගලික දේපළ වෙන්කර හඳුනාගැනීම",
+        "description": "CivicSense applies statutory demarcation filters to determine if the incident affects public civic infrastructure or private domestic property. This prevents domestic plumbing or internal wiring issues from wasting public authority resources.",
+        "tag": "Statutory Demarcation",
+        "color": "from-amber-500 to-orange-600",
+        "badge_color": "bg-amber-100 text-amber-800 border-amber-200",
+        "highlights": [
+          "Road corridor vs. private driveway evaluation",
+          "Distribution mains vs. post-meter domestic plumbing",
+          "Clear domestic self-help guidance for personal cases"
+        ]
+      },
+      {
+        "step": "03",
+        "icon": "building",
+        "title": "Statutory Jurisdiction Evaluation",
+        "sinhala_title": "ව්‍යවස්ථාපිත නීතිමය බලප්‍රදේශ තීරණය කිරීම",
+        "description": "Our statutory routing engine matches the incident coordinates and type against Sri Lankan Parliamentary Acts — distinguishing between RDA National Highways (A/B Class) and Municipal Council (CMC) by-roads, or CEB high-tension lines and local power grids.",
+        "tag": "Parliamentary Acts",
+        "color": "from-emerald-500 to-teal-600",
+        "badge_color": "bg-emerald-100 text-emerald-800 border-emerald-200",
+        "highlights": [
+          "RDA Act No. 73 of 1981 (National Class A & B roads)",
+          "Municipal Councils Ordinance No. 29 of 1947",
+          "NWSDB Law No. 2 of 1974 & CEB Act No. 20 of 2009"
+        ]
+      },
+      {
+        "step": "04",
+        "icon": "sliders",
+        "title": "Citizen Review & Bilingual Calibration",
+        "sinhala_title": "පුරවැසි පරීක්ෂාව සහ භාෂා දෙකෙන්ම සකස් කිරීම",
+        "description": "You remain in complete control. Review the generated official complaint in both English and Sinhala. Calibrate the exact pin location, add notes, and edit the text before any formal record is finalized. Nothing is dispatched without your approval.",
+        "tag": "Citizen-in-the-Loop",
+        "color": "from-purple-500 to-indigo-600",
+        "badge_color": "bg-purple-100 text-purple-800 border-purple-200",
+        "highlights": [
+          "Formal letters formatted for Sri Lankan public sector",
+          "Bilingual drafts in English and Sinhala",
+          "Full editing rights prior to submission approval"
+        ]
+      },
+      {
+        "step": "05",
+        "icon": "send",
+        "title": "Official Statutory Dispatch & Tracking",
+        "sinhala_title": "නිල යොමු කිරීම සහ විගණන ලුහුබැඳීම",
+        "description": "Once approved, the complaint is formally dispatched via verified institutional email to the responsible authority with an immutable audit trail. You receive an official tracking reference code for live status monitoring.",
+        "tag": "Verified Dispatch",
+        "color": "from-teal-500 to-emerald-600",
+        "badge_color": "bg-teal-100 text-teal-800 border-teal-200",
+        "highlights": [
+          "Direct delivery to verified department hotlines and inboxes",
+          "Unique Sri Lanka reference tracking code",
+          "RTI Act No. 12 of 2016 evidentiary compliance"
+        ]
+      }
+    ]
+  },
+  {
+    "key": "statutory_case_studies",
+    "items": [
+      {
+        "question": "A water pipe burst is gushing water across the public street. Who is responsible?",
+        "answer": "National Water Supply & Drainage Board (NWSDB)",
+        "reason": "Under NWSDB Law No. 2 of 1974, all distribution mains and underground pipes before consumer meters are the statutory duty of NWSDB.",
+        "badge": "Public Infrastructure"
+      },
+      {
+        "question": "A pothole has developed on Baseline Road (Route A1) in Colombo. CMC or RDA?",
+        "answer": "Road Development Authority (RDA)",
+        "reason": "Baseline Road is part of the National Highway Network (Class A). Under the RDA Act No. 73 of 1981, maintenance lies exclusively with the RDA, not Colombo Municipal Council.",
+        "badge": "National Highway"
+      },
+      {
+        "question": "Water is leaking from an overhead tank inside a private apartment complex. Can CivicSense route this to NWSDB?",
+        "answer": "No — Classified as Personal Case",
+        "reason": "Plumbing downstream of the consumer water meter is private domestic property. CivicSense filters this out to prevent institutional spam and provides domestic repair guidance instead.",
+        "badge": "Personal Case"
+      }
+    ]
+  },
+  {
+    "key": "report_presets",
+    "default_location": {
+      "latitude": 6.9271,
+      "longitude": 79.8612,
+      "road_name": "",
+      "landmark": ""
+    },
+    "items": [
+      {
+        "id": "pothole",
+        "label": "Galle Rd (A2) → RDA",
+        "category": "road_damage",
+        "case_type": "public",
+        "notes": "Deep asphalt crater across lane 2 on 4-lane national arterial highway.",
+        "location": {
+          "latitude": 6.8912,
+          "longitude": 79.8562,
+          "road_name": "Galle Road (Route A2)",
+          "landmark": "Near Bambalapitiya Junction, Colombo 04"
+        }
+      },
+      {
+        "id": "water_leak",
+        "label": "Domestic Leak → Private Case",
+        "category": "water_leak",
+        "case_type": "personal",
+        "notes": "PVC water pipe fractured inside domestic front garden, downstream of customer water meter.",
+        "location": {
+          "latitude": 6.8344,
+          "longitude": 79.8655,
+          "road_name": "No. 42/3, Temple Road",
+          "landmark": "Mount Lavinia Residential Compound"
+        }
+      },
+      {
+        "id": "provincial",
+        "label": "Pagoda Rd (C) → WPRDA",
+        "category": "road_damage",
+        "case_type": "public",
+        "notes": "Broken culvert edge on provincial link road connecting Nugegoda to Pagoda.",
+        "location": {
+          "latitude": 6.8725,
+          "longitude": 79.898,
+          "road_name": "Pagoda Road (Route C105)",
+          "landmark": "Near Nugegoda Supermarket Junction"
+        }
+      },
+      {
+        "id": "demo_unverified",
+        "label": "Station Rd → Unverified Demo",
+        "category": "road_damage",
+        "case_type": "public",
+        "notes": "Broken road shoulder along local council lane.",
+        "location": {
+          "latitude": 6.852,
+          "longitude": 79.867,
+          "road_name": "Station Road Dehiwala",
+          "landmark": "Near Dehiwala Railway Station"
+        }
+      }
+    ]
+  },
+  {
+    "key": "location_presets",
+    "items": [
+      {
+        "name": "Galle Road (Route A2) — Bambalapitiya",
+        "type": "National Highway (RDA)",
+        "lat": 6.8912,
+        "lng": 79.8562,
+        "road": "Galle Road (Route A2)",
+        "landmark": "Near Bambalapitiya Junction, Colombo 04"
+      },
+      {
+        "name": "Flower Road — Cinnamon Gardens",
+        "type": "Municipal By-Road (CMC)",
+        "lat": 6.908,
+        "lng": 79.864,
+        "road": "Flower Road",
+        "landmark": "Opposite Public Library, Colombo 07"
+      },
+      {
+        "name": "Pagoda Road — Nugegoda",
+        "type": "Provincial Road (WPRDA)",
+        "lat": 6.8725,
+        "lng": 79.898,
+        "road": "Pagoda Road (Route C105)",
+        "landmark": "Near Nugegoda Supermarket Junction"
+      },
+      {
+        "name": "Station Road — Dehiwala",
+        "type": "Demonstration Council (Unverified)",
+        "lat": 6.852,
+        "lng": 79.867,
+        "road": "Station Road Dehiwala",
+        "landmark": "Near Dehiwala Railway Station"
+      }
+    ]
+  },
+  {
+    "key": "incident_categories",
+    "items": [
+      { "id": "road_damage", "label": "Road Infrastructure", "keywords": ["road"] },
+      { "id": "water_leak", "label": "Water & Sanitation", "keywords": ["water", "pipe", "leak"] },
+      { "id": "garbage", "label": "Municipal Waste & Sanitation", "keywords": ["waste", "garbage", "sanitation"] },
+      { "id": "streetlight", "label": "Energy & Power", "keywords": ["energy", "power", "streetlight"] },
+      { "id": "drainage", "label": "Drainage & Flood Mitigation", "keywords": ["drain", "gutter", "flood"] },
+      { "id": "pollution", "label": "Environmental Pollution", "keywords": ["pollution"] },
+      { "id": "infrastructure_damage", "label": "Public Infrastructure", "keywords": ["infrastructure"] }
+    ]
+  },
+  {
+    "key": "report_guidance",
+    "private_case_label": "Incident is on private premises / downstream of utility water meter"
+  },
+  {
+    "key": "emergency_guidance",
+    "title": "Emergency Hotlines",
+    "description": "Use the emergency services directory to contact the appropriate dispatch service. If there is an immediate threat to life or public safety, contact emergency responders before submitting a formal report.",
+    "triage_title": "When to Call Immediately vs. When to Report",
+    "call_directly": "For immediate threats such as fallen live wires, active landslides, damaged water mains undermining roads, or serious accidents, contact the appropriate emergency service listed below.",
+    "use_civic_sense": "Use CivicSense to report non-emergency public infrastructure issues that require review by a statutory authority.",
+    "categories": [
+      { "id": "all", "label": "All Hotlines" },
+      { "id": "safety", "label": "Police & Fire" },
+      { "id": "medical", "label": "Medical" },
+      { "id": "utility", "label": "Utilities" },
+      { "id": "disaster", "label": "Disaster" },
+      { "id": "roads", "label": "Roads" }
+    ],
+    "protocols_title": "Public Safety Guidance",
+    "protocols": [
+      {
+        "icon": "power",
+        "title": "Damaged Electrical Equipment",
+        "description": "Keep away from damaged electrical equipment and nearby wet ground. Contact the relevant emergency service in the hotline directory."
+      },
+      {
+        "icon": "disaster",
+        "title": "Potential Landslide",
+        "description": "If there are signs of an active slope failure, move away from the affected area and contact the relevant emergency service."
+      },
+      {
+        "icon": "water",
+        "title": "Water Main Failure",
+        "description": "Avoid flooded or unstable road surfaces and contact the relevant utility or emergency service listed in the directory."
+      }
+    ],
+    "electricity": "Maintain a safe distance from fallen or damaged power lines. Do not touch wet ground or puddle water near electrical cables. Contact the relevant electricity provider listed in the hotline directory immediately.",
+    "water": "Avoid driving vehicles over bubbling or submerged asphalt, as subterranean erosion can cause sinkholes. Contact the relevant water service listed in the hotline directory."
+  },
+  {
+    "key": "analytics_guidance",
+    "title": "Civic Triage & Routing Analytics",
+    "description": "Live counts of recorded incidents, completed routing decisions, personal cases, and triage duration.",
+    "routing_rate_label": "Authority Routing Rate",
+    "routing_rate_description": "Share of recorded incidents with a completed authority routing.",
+    "triage_latency_label": "Average Triage Latency",
+    "triage_latency_description": "Average triage duration reported by the service.",
+    "private_cases_label": "Personal Cases Identified",
+    "private_cases_description": "Incidents identified as personal-property cases.",
+    "authority_breakdown_title": "Reports by Authority",
+    "authority_breakdown_description": "Recorded reports grouped by configured authority.",
+    "no_reports": "No reports recorded yet.",
+    "details_title": "Routing Guidance",
+    "details_description": "Review configured routing rules and private-property boundaries when interpreting the reported metrics.",
+    "private_water_case": "Water leaks downstream of the consumer meter are private-property issues. CivicSense checks this boundary during verification so public repair crews can focus on public mains."
+  },
+  {
+    "key": "landing_examples",
+    "hero_title": "Civic incident reporting with configured authority routing.",
+    "hero_description": "Submit incident evidence and a confirmed location for review against the configured civic routing rules.",
+    "report_button": "Start Incident Report",
+    "dashboard_button": "Explore Citizen Dashboard",
+    "metrics": [
+      { "key": "total_reports", "label": "Total Reports" },
+      { "key": "routed_to_authorities", "label": "Routed Reports" },
+      { "key": "private_cases_prevented_from_spam", "label": "Personal Cases" },
+      { "key": "average_triage_seconds", "label": "Average Triage Time" }
+    ],
+    "examples_title": "Examples of Configured Routing Decisions",
+    "examples_description": "Review the configured authority rules and property boundaries that inform incident routing.",
+    "integration_label": "Integrated Public Ecosystem",
+    "examples": [
+      {
+        "title": "Road ownership classification",
+        "context": "A road incident may be governed by different authorities depending on its configured road class.",
+        "guidance": "Cross-reference the confirmed location with the road classification and applicable authority rule before creating a formal complaint."
+      },
+      {
+        "title": "Water service boundary",
+        "context": "Responsibility for a water leak depends on its position relative to the consumer meter.",
+        "guidance": "Check whether a water leak is upstream or downstream of the consumer meter before routing it to a public utility."
+      }
+    ],
+    "authorities_title": "Configured Public Authorities",
+    "authorities_description": "Department records and contact details displayed here are loaded from the civic database.",
+    "no_authorities": "No departments are currently available.",
+    "department_contact_label": "Contact",
+    "department_contact_unavailable": "No contact listed",
+    "directory_button": "Explore the department directory",
+    "call_to_action_title": "Submit an incident for review",
+    "call_to_action_description": "Provide incident details and a confirmed location to request a routing review.",
+    "call_to_action_button": "Report an Incident"
+  },
+  {
+    "key": "routing_config",
+    "territory_name": "Sri Lanka",
+    "outside_territory_missing_information": "location_outside_sri_lanka",
+    "territory_bounds": {
+      "min_latitude": 5.8,
+      "max_latitude": 10.0,
+      "min_longitude": 79.5,
+      "max_longitude": 82.1
+    }
+  },
+  {
+    "key": "complaint_templates",
+    "default_citizen_name": "Citizen Representative",
+    "default_contact": "Not provided",
+    "english": "Date: {date}\nOfficial Ref: {reference}\n\nTo:\nThe responsible officer,\n{authority_name}\nOfficial inquiries email: {authority_email}\n\nSubject: Public safety report: {incident_type} at {location}\n\nDear Sir/Madam,\n\nI am submitting a public infrastructure concern through the CivicSense reporting service.\n\nIncident classification: {incident_type}\nAssessed severity: {severity}\nLocation: {location}\n\nIncident description:\n{description}\n\nPlease review the incident and advise on the appropriate next steps under your authority's configured mandate. The report is recorded under reference {reference}.\n\nRespectfully,\n{citizen_name}\nContact: {citizen_contact}\nCivicSense",
+    "sinhala": "දිනය: {date}\nයොමු අංකය: {reference}\n\nවෙත:\nවගකිවයුතු නිලධාරී,\n{authority_name_si}\nවිද්‍යුත් තැපෑල: {authority_email}\n\nවිෂයය: {location} හි වාර්තා කළ {incident_type} පිළිබඳ මහජන ආරක්ෂක දැනුම්දීම\n\nගරු නිලධාරීතුමනි/තුමියනි,\n\nCivicSense වාර්තාකරණ සේවාව හරහා පහත සඳහන් මහජන යටිතල පහසුකම් ගැටලුව ඉදිරිපත් කරමි.\n\nසිද්ධි වර්ගය: {incident_type}\nතක්සේරු කළ බරපතළකම: {severity}\nස්ථානය: {location}\n\nසිද්ධිය පිළිබඳ විස්තරය:\n{description}\n\nඔබගේ ආයතනයේ වගකීම යටතේ මෙම සිද්ධිය සමාලෝචනය කර සුදුසු ඉදිරි පියවර දැනුම් දෙන ලෙස කාරුණිකව ඉල්ලා සිටිමි. වාර්තාව {reference} යොමු අංකය යටතේ සටහන් කර ඇත.\n\nස්තූතියි,\n{citizen_name}\nසම්බන්ධතා තොරතුරු: {citizen_contact}\nCivicSense"
+  }
+]

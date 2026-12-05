@@ -93,7 +93,7 @@ export const SettingsPage: React.FC = () => {
 
           <p>
             CivicSense uses genuine Google Gemini Vision models (e.g. <code>gemini-2.5-flash</code>) when an API key is provided in <code>backend/.env</code>.
-            When unconfigured, CivicSense evaluates confirmed coordinates against the <strong>Sri Lanka National Road Network (Class A/B)</strong> and <strong>Utility Meter Demarcation By-laws</strong> without generating fake AI results.
+            When image analysis is unavailable, routing continues with the departments and rules configured in Firestore; no synthetic AI result is generated.
           </p>
         </CardContent>
       </Card>

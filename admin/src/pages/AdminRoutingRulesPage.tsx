@@ -30,9 +30,9 @@ interface RuleFormData {
 
 const emptyRuleForm: RuleFormData = {
   id: '',
-  incident_category: 'Road Infrastructure',
-  jurisdiction_type: 'national_highway',
-  department_id: 'rda',
+  incident_category: '',
+  jurisdiction_type: '',
+  department_id: '',
   priority: 1,
   statutory_act: '',
   description: '',
@@ -93,11 +93,15 @@ export const AdminRoutingRulesPage: React.FC = () => {
   }, [departments]);
 
   const handleOpenAddModal = () => {
+    if (departments.length === 0) {
+      toast.error('Add a department before creating a routing rule.');
+      return;
+    }
     setIsEditing(false);
     setFormData({
       ...emptyRuleForm,
       id: `RULE_${Date.now().toString().slice(-6)}`,
-      department_id: departments[0]?.id || 'rda',
+      department_id: departments[0].id,
     });
     setFormError(null);
     setIsFormModalOpen(true);
@@ -107,9 +111,9 @@ export const AdminRoutingRulesPage: React.FC = () => {
     setIsEditing(true);
     setFormData({
       id: rule.id,
-      incident_category: rule.incident_category || 'Road Infrastructure',
-      jurisdiction_type: rule.jurisdiction_type || 'general',
-      department_id: rule.department_id || 'rda',
+      incident_category: rule.incident_category || '',
+      jurisdiction_type: rule.jurisdiction_type || '',
+      department_id: rule.department_id || '',
       priority: rule.priority || 1,
       statutory_act: rule.statutory_act || '',
       description: rule.description || '',
@@ -400,7 +404,7 @@ export const AdminRoutingRulesPage: React.FC = () => {
                     value={formData.id}
                     disabled={isEditing}
                     onChange={(e) => setFormData({ ...formData, id: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '') })}
-                    placeholder="e.g. RULE_RDA_HIGHWAY"
+                    placeholder="Unique rule identifier"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono placeholder:text-slate-400 focus:outline-none focus:border-sky-500 disabled:opacity-50"
                     required
                   />
@@ -428,7 +432,7 @@ export const AdminRoutingRulesPage: React.FC = () => {
                     type="text"
                     value={formData.incident_category}
                     onChange={(e) => setFormData({ ...formData, incident_category: e.target.value })}
-                    placeholder="e.g. Road Infrastructure, Water & Sanitation"
+                    placeholder="Configured incident category"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                     required
                   />
@@ -441,7 +445,7 @@ export const AdminRoutingRulesPage: React.FC = () => {
                     type="text"
                     value={formData.jurisdiction_type}
                     onChange={(e) => setFormData({ ...formData, jurisdiction_type: e.target.value })}
-                    placeholder="e.g. national_highway, provincial_road, public_main"
+                    placeholder="Jurisdiction type"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                     required
                   />
@@ -456,6 +460,7 @@ export const AdminRoutingRulesPage: React.FC = () => {
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-sky-500"
                     required
                   >
+                    <option value="">Select a configured department</option>
                     {departments.map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.name} ({d.id.toUpperCase()})
@@ -471,7 +476,7 @@ export const AdminRoutingRulesPage: React.FC = () => {
                     type="text"
                     value={formData.statutory_act}
                     onChange={(e) => setFormData({ ...formData, statutory_act: e.target.value })}
-                    placeholder="e.g. Road Development Authority Act No. 73 of 1981, Section 8"
+                    placeholder="Statutory reference"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                     required
                   />
@@ -497,7 +502,7 @@ export const AdminRoutingRulesPage: React.FC = () => {
                     rows={2}
                     value={formData.match_patterns_raw}
                     onChange={(e) => setFormData({ ...formData, match_patterns_raw: e.target.value })}
-                    placeholder="e.g. galle road, kandy road, route a1, route a2, high level road, basnayake mawatha"
+                    placeholder="Comma-separated match patterns"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                   />
                   <span className="text-[10px] text-slate-500 mt-0.5 block">Keywords used by the deterministic routing engine to identify this jurisdiction.</span>
@@ -510,7 +515,7 @@ export const AdminRoutingRulesPage: React.FC = () => {
                     rows={2}
                     value={formData.private_boundary_keywords_raw}
                     onChange={(e) => setFormData({ ...formData, private_boundary_keywords_raw: e.target.value })}
-                    placeholder="e.g. domestic meter, tap, indoor, house, compound, private garden"
+                    placeholder="Comma-separated private-boundary keywords"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
                   />
                   <span className="text-[10px] text-slate-500 mt-0.5 block">Keywords indicating personal/private demarcation that overrides public routing.</span>

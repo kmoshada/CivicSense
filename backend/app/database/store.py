@@ -4,7 +4,7 @@ import uuid
 import time
 from datetime import datetime
 from typing import List, Optional, Dict, Any, Tuple
-from app.database.paths import is_production_env, is_truthy_env, resolve_data_dir
+from app.database.paths import resolve_data_dir
 from app.models.schemas import (
     Department,
     IncidentReport,
@@ -26,6 +26,7 @@ class IncidentStore:
     def __init__(self):
         self.departments: Dict[str, Department] = {}
         self.routing_rules: List[Dict[str, Any]] = []
+        self.site_content: Dict[str, Dict[str, Any]] = {}
         self.jurisdictions: Dict[str, Jurisdiction] = {}
         self.emergency_services: Dict[str, EmergencyService] = {}
         self.admin_profiles: Dict[str, Dict[str, Any]] = {}
@@ -43,6 +44,7 @@ class IncidentStore:
         rules_file = os.path.join(DATA_DIR, "routing_rules.json")
         jur_file = os.path.join(DATA_DIR, "jurisdictions.json")
         emg_file = os.path.join(DATA_DIR, "emergency_services.json")
+        content_file = os.path.join(DATA_DIR, "site_content.json")
 
         if os.path.exists(dept_file):
             try:
@@ -82,63 +84,17 @@ class IncidentStore:
             except Exception as e:
                 print(f"[Store] Error loading emergency services: {e}")
 
-        # Default admin/officer accounts bootstrap
-        self.admin_profiles = {
-            "admin@civicsense.gov.lk": {
-                "id": "admin_platform_01",
-                "name": "CivicSense Platform Administrator",
-                "email": "admin@civicsense.gov.lk",
-                "role": "platform_admin",
-                "department_id": None,
-                "department_name": "Ministry of Public Administration & Provincial Councils",
-                "password": "admin",
-            },
-            "rda.officer@rda.gov.lk": {
-                "id": "officer_rda_01",
-                "name": "Eng. Sunil Wickramasinghe",
-                "email": "rda.officer@rda.gov.lk",
-                "role": "officer",
-                "department_id": "rda",
-                "department_name": "Road Development Authority (RDA)",
-                "password": "rda",
-            },
-            "cmc.officer@cmc.gov.lk": {
-                "id": "officer_cmc_01",
-                "name": "Anura Senanayake (Chief Engineer)",
-                "email": "cmc.officer@cmc.gov.lk",
-                "role": "officer",
-                "department_id": "cmc",
-                "department_name": "Colombo Municipal Council (CMC)",
-                "password": "cmc",
-            },
-            "nwsdb.officer@waterboard.lk": {
-                "id": "officer_nwsdb_01",
-                "name": "Priyantha Jayasuriya (Drainage OIC)",
-                "email": "nwsdb.officer@waterboard.lk",
-                "role": "officer",
-                "department_id": "nwsdb",
-                "department_name": "National Water Supply & Drainage Board (NWSDB)",
-                "password": "nwsdb",
-            },
-            "ceb.officer@ceb.lk": {
-                "id": "officer_ceb_01",
-                "name": "Kanchana Perera (Grid Control)",
-                "email": "ceb.officer@ceb.lk",
-                "role": "officer",
-                "department_id": "ceb",
-                "department_name": "Ceylon Electricity Board (CEB)",
-                "password": "ceb",
-            },
-            "triage.lead@civicsense.gov.lk": {
-                "id": "officer_triage_01",
-                "name": "Dr. Nimal Fernando (National Triage Director)",
-                "email": "triage.lead@civicsense.gov.lk",
-                "role": "triage_lead",
-                "department_id": None,
-                "department_name": "National Public Incident Triage Centre",
-                "password": "triage",
-            },
-        }
+        if os.path.exists(content_file):
+            try:
+                with open(content_file, "r", encoding="utf-8") as f:
+                    for item in json.load(f):
+                        key = item.get("key")
+                        if key:
+                            self.site_content[key] = {
+                                field: value for field, value in item.items() if field != "key"
+                            }
+            except Exception as e:
+                print(f"[Store] Error loading site content: {e}")
 
     def _persist_jurisdictions(self):
         jur_file = os.path.join(DATA_DIR, "jurisdictions.json")
@@ -366,6 +322,9 @@ class IncidentStore:
         if email:
             self.admin_profiles[email] = profile
         return profile
+
+    def get_site_content(self, key: str) -> Optional[Dict[str, Any]]:
+        return self.site_content.get(key)
 
 
     def get_incidents(
@@ -656,40 +615,23 @@ InMemoryIncidentStore = IncidentStore
 
 def get_store_instance():
     """
-    Factory creating the appropriate store instance.
-    In production (ENVIRONMENT=production), Cloud Firestore is mandatory and
-    initialization errors fail fast instead of falling back to in-memory storage.
-    In development/test, falls back gracefully to InMemoryIncidentStore unless
-    Firestore is configured and available.
+    Require Firestore for all application runtimes; only automated tests use memory.
     """
-    prod = is_production_env()
-    use_firestore_raw = os.getenv("USE_FIRESTORE", "").strip().lower()
-    use_firestore = use_firestore_raw in ("true", "1", "yes")
-    has_firestore_config = bool(
-        os.getenv("FIRESTORE_PROJECT_ID") or os.getenv("FIRESTORE_EMULATOR_HOST")
-    )
-    should_use_firestore = use_firestore or (has_firestore_config and use_firestore_raw != "false")
+    environment = os.getenv("ENVIRONMENT", "development").strip().lower()
+    if environment == "test":
+        return InMemoryIncidentStore()
 
-    if prod:
-        if use_firestore_raw == "false" or not should_use_firestore:
-            raise RuntimeError(
-                "Serverless production requires Cloud Firestore (set USE_FIRESTORE=true). "
-                "InMemoryIncidentStore is disabled when ENVIRONMENT=production."
-            )
+    if os.getenv("USE_FIRESTORE", "").strip().lower() == "false":
+        raise RuntimeError("Cloud Firestore is required for application runtimes.")
+
+    try:
         from app.database.firestore_store import FirestoreIncidentStore
-        print("[Store] Initializing Cloud Firestore persistent storage (production)...")
+        print("[Store] Initializing Cloud Firestore persistent storage...")
         return FirestoreIncidentStore()
-
-    if should_use_firestore:
-        try:
-            from app.database.firestore_store import FirestoreIncidentStore
-            print("[Store] Initializing Cloud Firestore persistent storage...")
-            return FirestoreIncidentStore()
-        except Exception as e:
-            print(f"[Store] Warning: Could not initialize Firestore ({e}). Falling back to InMemoryIncidentStore.")
-            return InMemoryIncidentStore()
-
-    return InMemoryIncidentStore()
+    except Exception as e:
+        raise RuntimeError(
+            "Cloud Firestore is required. Configure Firestore credentials/project before starting the backend."
+        ) from e
 
 
 # Global Singleton

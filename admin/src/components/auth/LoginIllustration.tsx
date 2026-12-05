@@ -22,7 +22,7 @@ export const LoginIllustration: React.FC<LoginIllustrationProps> = ({
     {
       icon: <Database className="w-4 h-4 text-sky-500 shrink-0 mt-0.5" />,
       title: 'Authoritative Department Directory',
-      desc: 'Real-time database sync for RDA, CMC, NWSDB, CEB, DMC, and provincial councils.',
+      desc: 'Directory data synchronized from the configured database.',
     },
     {
       icon: <Scale className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />,

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Sparkles,
   ShieldAlert,
@@ -16,13 +16,18 @@ import { Card, CardHeader, CardTitle, CardContent } from './ui/Card';
 import { Button } from './ui/Button';
 import {
   ImageAnalysisData,
-  IncidentCategory,
   CaseType,
   ImageSeverity
 } from '../services/imageAnalysis';
 
+interface IncidentCategoryOption {
+  id: string;
+  label: string;
+}
+
 interface ImageAnalysisCardProps {
   analysis: ImageAnalysisData;
+  categories: IncidentCategoryOption[];
   onApply: (params: {
     category: string;
     isPrivate: boolean;
@@ -33,32 +38,34 @@ interface ImageAnalysisCardProps {
   isApplied: boolean;
 }
 
-// Mapping from AI snake_case categories to CivicSense standard form categories
-const CATEGORY_MAP: Record<IncidentCategory, string> = {
-  road_damage: 'Road Infrastructure',
-  water_leak: 'Water & Sanitation',
-  garbage: 'Municipal Waste & Sanitation',
-  streetlight: 'Energy & Power',
-  drainage: 'Drainage & Flood Mitigation',
-  pollution: 'Environmental Pollution',
-  infrastructure_damage: 'Public Infrastructure',
-  other: 'General Public Hazard',
-  unknown: 'Unclassified Incident',
-};
-
 export const ImageAnalysisCard: React.FC<ImageAnalysisCardProps> = ({
   analysis,
+  categories,
   onApply,
   onClear,
   isApplied,
 }) => {
   // Citizen correction state
   const [selectedCategory, setSelectedCategory] = useState<string>(
-    CATEGORY_MAP[analysis.incident_category] || 'Road Infrastructure'
+    categories.some((category) => category.id === analysis.incident_category)
+      ? analysis.incident_category
+      : categories[0]?.id || ''
   );
   const [selectedCaseType, setSelectedCaseType] = useState<CaseType>(analysis.case_type);
   const [isEditing, setIsEditing] = useState(false);
 
+  useEffect(() => {
+    if (!categories.some((category) => category.id === selectedCategory)) {
+      setSelectedCategory(
+        categories.some((category) => category.id === analysis.incident_category)
+          ? analysis.incident_category
+          : categories[0]?.id || ''
+      );
+    }
+  }, [analysis.incident_category, categories, selectedCategory]);
+
+  const selectedCategoryLabel =
+    categories.find((category) => category.id === selectedCategory)?.label ?? selectedCategory;
   const confidencePct = Math.round((analysis.confidence || 0) * 100);
 
   const getCaseTypeBadge = (caseType: CaseType) => {
@@ -74,7 +81,7 @@ export const ImageAnalysisCard: React.FC<ImageAnalysisCardProps> = ({
         return {
           bg: 'bg-purple-50 text-purple-800 border-purple-200',
           dot: 'bg-purple-500',
-          label: 'Personal Property (Private Case)',
+          label: 'Personal Case',
           icon: ShieldAlert,
         };
       case 'uncertain':
@@ -82,7 +89,7 @@ export const ImageAnalysisCard: React.FC<ImageAnalysisCardProps> = ({
         return {
           bg: 'bg-amber-50 text-amber-800 border-amber-200',
           dot: 'bg-amber-500',
-          label: 'Boundary Uncertain (Requires Inspection)',
+          label: 'Boundary Uncertain',
           icon: AlertTriangle,
         };
     }
@@ -151,7 +158,7 @@ export const ImageAnalysisCard: React.FC<ImageAnalysisCardProps> = ({
           <div className="p-2.5 bg-white rounded-lg border border-slate-200">
             <div className="text-[10px] uppercase font-bold text-slate-400 mb-1">Incident Category</div>
             <div className="text-xs font-bold text-slate-900 truncate">
-              {selectedCategory}
+              {selectedCategoryLabel}
             </div>
           </div>
 
@@ -235,13 +242,9 @@ export const ImageAnalysisCard: React.FC<ImageAnalysisCardProps> = ({
                   onChange={(e) => setSelectedCategory(e.target.value)}
                   className="w-full text-xs p-2 rounded-md border border-slate-300 bg-white"
                 >
-                  <option value="Road Infrastructure">Road Infrastructure</option>
-                  <option value="Water & Sanitation">Water & Sanitation</option>
-                  <option value="Energy & Power">Energy & Power</option>
-                  <option value="Municipal Waste & Sanitation">Municipal Waste & Sanitation</option>
-                  <option value="Drainage & Flood Mitigation">Drainage & Flood Mitigation</option>
-                  <option value="Environmental Pollution">Environmental Pollution</option>
-                  <option value="Public Infrastructure">Public Infrastructure</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>{category.label}</option>
+                  ))}
                 </select>
               </div>
 
@@ -254,9 +257,9 @@ export const ImageAnalysisCard: React.FC<ImageAnalysisCardProps> = ({
                   onChange={(e) => setSelectedCaseType(e.target.value as CaseType)}
                   className="w-full text-xs p-2 rounded-md border border-slate-300 bg-white"
                 >
-                  <option value="public">Public Infrastructure (Road, Pole, Municipal Drain)</option>
-                  <option value="personal">Personal Property (Inside Compound / Post-Meter)</option>
-                  <option value="uncertain">Boundary Uncertain (Requires Field Officer)</option>
+                  <option value="public">Public Infrastructure</option>
+                  <option value="personal">Personal Case</option>
+                  <option value="uncertain">Boundary Uncertain</option>
                 </select>
               </div>
             </div>
@@ -294,6 +297,7 @@ export const ImageAnalysisCard: React.FC<ImageAnalysisCardProps> = ({
             size="sm"
             onClick={handleApplyClick}
             className="text-xs"
+            disabled={!selectedCategory}
           >
             {isApplied ? (
               <>

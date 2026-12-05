@@ -25,6 +25,33 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../co
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { CivicApi, RoutingRule, Department } from '../services/api';
+import { useSiteContent } from '../hooks/useSiteContent';
+
+interface IncidentCategory {
+  id: string;
+  label: string;
+}
+
+interface CaseStudy {
+  question: string;
+  answer: string;
+  reason: string;
+  badge: string;
+}
+
+interface ContentList<T> {
+  items: T[];
+}
+
+const categoryPresentation: Record<string, { icon: typeof Landmark; color: string }> = {
+  road_damage: { icon: Truck, color: 'from-amber-500 to-orange-600' },
+  water_leak: { icon: Droplets, color: 'from-sky-500 to-blue-600' },
+  garbage: { icon: Building, color: 'from-emerald-500 to-teal-600' },
+  streetlight: { icon: Zap, color: 'from-yellow-500 to-amber-600' },
+  drainage: { icon: AlertTriangle, color: 'from-red-500 to-rose-600' },
+  pollution: { icon: ShieldCheck, color: 'from-purple-500 to-indigo-600' },
+  infrastructure_damage: { icon: Landmark, color: 'from-slate-500 to-slate-700' },
+};
 
 export const StatutoryRulesPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -34,6 +61,10 @@ export const StatutoryRulesPage: React.FC = () => {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const { content: categoryContent, error: categoryError } =
+    useSiteContent<ContentList<IncidentCategory>>('incident_categories');
+  const { content: caseStudyContent, loading: caseStudiesLoading, error: caseStudiesError } =
+    useSiteContent<ContentList<CaseStudy>>('statutory_case_studies');
 
   useEffect(() => {
     let isMounted = true;
@@ -75,29 +106,13 @@ export const StatutoryRulesPage: React.FC = () => {
   const authorities = React.useMemo(() => {
     return rules.map((r) => {
       const dept = deptMap.get(r.department_id.toLowerCase());
-      const catLower = r.incident_category.toLowerCase();
-
-      let category = 'municipal';
-      let icon = Landmark;
-      let color = 'from-emerald-500 to-teal-600';
-
-      if (catLower.includes('road') || r.jurisdiction_type.includes('highway')) {
-        category = 'roads';
-        icon = Truck;
-        color = 'from-amber-500 to-orange-600';
-      } else if (catLower.includes('water')) {
-        category = 'water';
-        icon = Droplets;
-        color = 'from-sky-500 to-blue-600';
-      } else if (catLower.includes('power') || catLower.includes('electric') || r.department_id === 'ceb') {
-        category = 'power';
-        icon = Zap;
-        color = 'from-yellow-500 to-amber-600';
-      } else if (catLower.includes('disaster') || r.department_id === 'dmc') {
-        category = 'disaster';
-        icon = AlertTriangle;
-        color = 'from-red-500 to-rose-600';
-      }
+      const category = r.incident_category;
+      const presentation = categoryPresentation[category] ?? {
+        icon: Landmark,
+        color: 'from-slate-500 to-slate-700',
+      };
+      const categoryLabel = categoryContent?.items.find((item) => item.id === category)?.label ?? category;
+      const slaHours = dept?.response_sla_hours;
 
       return {
         id: r.id,
@@ -105,47 +120,27 @@ export const StatutoryRulesPage: React.FC = () => {
         name: dept?.name || r.department_id.toUpperCase(),
         sinhalaName: dept?.name_si || '',
         category,
-        icon,
-        color,
+        icon: presentation.icon,
+        color: presentation.color,
         act: r.statutory_act,
-        amendments: dept?.ministry || 'Statutory Authority of Sri Lanka',
+        amendments: dept?.ministry || '',
         jurisdictionScope: r.description,
         demarcationRules: [
-          `Category: ${r.incident_category.replace(/_/g, ' ')}`,
+          `Category: ${categoryLabel}`,
           `Jurisdiction Type: ${r.jurisdiction_type.replace(/_/g, ' ')}`,
           `Statutory Precedence Priority: Level ${r.priority}`,
-          r.jurisdiction_identifier ? `Designation Identifier: ${r.jurisdiction_identifier}` : 'Islandwide statutory application',
+          ...(r.jurisdiction_identifier ? [`Designation Identifier: ${r.jurisdiction_identifier}`] : []),
         ],
         commonExamples: r.match_patterns && r.match_patterns.length > 0
-          ? r.match_patterns.slice(0, 4).map((p) => `Verified trigger: "${p.replace(/\\b/g, '')}"`)
-          : ['Statutory public infrastructure routing'],
-        sla: `${dept?.response_sla_hours || 48} hours statutory response SLA`,
-        hotline: dept?.hotline || dept?.official_phone || '1997 / 119',
-        email: dept?.official_email || dept?.contact_email || 'info@gov.lk',
+          ? r.match_patterns.slice(0, 4)
+          : [],
+        slaHours,
+        hotline: dept?.hotline || dept?.official_phone || '',
+        email: dept?.official_email || dept?.contact_email || '',
+        mandate: dept?.ministry || '',
       };
     });
-  }, [rules, deptMap]);
-
-  const demarcationQuiz = [
-    {
-      question: 'A water pipe burst is gushing water across the public street. Who is responsible?',
-      answer: 'National Water Supply & Drainage Board (NWSDB)',
-      reason: 'Under NWSDB Law No. 2 of 1974, all distribution mains and underground pipes before consumer meters are the statutory duty of NWSDB.',
-      badge: 'Public Infrastructure',
-    },
-    {
-      question: 'A pothole has developed on Baseline Road (Route A1) in Colombo. CMC or RDA?',
-      answer: 'Road Development Authority (RDA)',
-      reason: 'Baseline Road is part of the National Highway Network (Class A). Under the RDA Act No. 73 of 1981, maintenance lies exclusively with the RDA, not Colombo Municipal Council.',
-      badge: 'National Highway',
-    },
-    {
-      question: 'Water is leaking from an overhead tank inside a private apartment complex. Can CivicSense route this to NWSDB?',
-      answer: 'No — Classified as "Personal Case"',
-      reason: 'Plumbing downstream of the consumer water meter is private domestic property. CivicSense filters this out to prevent institutional spam and provides domestic repair guidance instead.',
-      badge: 'Personal Case',
-    },
-  ];
+  }, [rules, deptMap, categoryContent]);
 
   const filteredAuthorities = authorities.filter((auth) => {
     const matchesSearch =
@@ -185,14 +180,7 @@ export const StatutoryRulesPage: React.FC = () => {
 
         {/* Category Tabs */}
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          {[
-            { id: 'all', label: 'All Jurisdictions' },
-            { id: 'roads', label: 'Roads (RDA)' },
-            { id: 'municipal', label: 'Municipal (CMC)' },
-            { id: 'water', label: 'Water (NWSDB)' },
-            { id: 'power', label: 'Power (CEB)' },
-            { id: 'disaster', label: 'Disaster (DMC)' },
-          ].map((tab) => (
+          {[{ id: 'all', label: 'All Jurisdictions' }, ...(categoryContent?.items ?? [])].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setSelectedCategory(tab.id)}
@@ -207,6 +195,8 @@ export const StatutoryRulesPage: React.FC = () => {
           ))}
         </div>
       </div>
+
+      {categoryError && <p role="alert" className="text-sm text-red-700">{categoryError}</p>}
 
       {/* Authorities List */}
       {loading ? (
@@ -251,9 +241,11 @@ export const StatutoryRulesPage: React.FC = () => {
                   </div>
 
                   <div className="flex items-center space-x-3">
-                    <Badge variant="default" className="hidden sm:inline-flex text-[11px] font-medium border-slate-200">
-                      SLA: {auth.sla}
-                    </Badge>
+                    {auth.slaHours != null && (
+                      <Badge variant="default" className="hidden sm:inline-flex text-[11px] font-medium border-slate-200">
+                        SLA: {auth.slaHours} hours
+                      </Badge>
+                    )}
                     <button className="p-1 rounded-lg text-slate-400 hover:text-slate-600">
                       {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
                     </button>
@@ -305,9 +297,9 @@ export const StatutoryRulesPage: React.FC = () => {
                     {/* Contact and Reporting Meta */}
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-[11px] text-slate-500 border-t border-slate-200/80">
                       <div className="flex flex-wrap items-center gap-4">
-                        <span><strong>Hotline:</strong> {auth.hotline}</span>
-                        <span><strong>Official Email:</strong> {auth.email}</span>
-                        <span><strong>Statutory Mandate:</strong> {auth.amendments}</span>
+                        {auth.hotline && <span><strong>Hotline:</strong> {auth.hotline}</span>}
+                        {auth.email && <span><strong>Official Email:</strong> {auth.email}</span>}
+                        {auth.mandate && <span><strong>Statutory Mandate:</strong> {auth.mandate}</span>}
                       </div>
                       <Link to="/report">
                         <Button variant="primary" size="sm" className="text-[11px] py-1 px-3">
@@ -335,8 +327,10 @@ export const StatutoryRulesPage: React.FC = () => {
           </p>
         </div>
 
+        {caseStudiesLoading && <p className="text-sm text-slate-500">Loading case studies...</p>}
+        {caseStudiesError && <p role="alert" className="text-sm text-red-700">{caseStudiesError}</p>}
         <div className="grid md:grid-cols-3 gap-5">
-          {demarcationQuiz.map((item, idx) => (
+          {(caseStudyContent?.items ?? []).map((item, idx) => (
             <div key={idx} className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3 flex flex-col justify-between">
               <div className="space-y-2">
                 <Badge variant="default" className="text-[10px] font-semibold bg-white border-slate-200">

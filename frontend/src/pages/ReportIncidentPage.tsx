@@ -1,12 +1,10 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Camera,
   MapPin,
   Sparkles,
-  Landmark,
   ShieldCheck,
-  AlertTriangle,
   Copy,
   Check,
   ExternalLink,
@@ -19,9 +17,6 @@ import {
   FileImage,
   ArrowRight,
   Compass,
-  Building2,
-  Phone,
-  Mail,
   CheckSquare
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
@@ -45,40 +40,36 @@ import { ImageAnalysisCard } from '../components/ImageAnalysisCard';
 import { LocationPicker } from '../components/LocationPicker';
 import { DepartmentRecommendationCard } from '../components/DepartmentRecommendationCard';
 import { ComplaintEditor } from '../components/ComplaintEditor';
+import { useSiteContent } from '../hooks/useSiteContent';
 
-// Helper to map UI category label to statutory category code
-const toBackendCategory = (uiCat: string): string => {
-  const lower = uiCat.toLowerCase();
-  if (lower.includes('road')) return 'road_damage';
-  if (lower.includes('water')) return 'water_leak';
-  if (lower.includes('waste') || lower.includes('garbage')) return 'garbage';
-  if (lower.includes('energy') || lower.includes('power') || lower.includes('streetlight')) return 'streetlight';
-  if (lower.includes('drain')) return 'drainage';
-  if (lower.includes('pollut')) return 'pollution';
-  if (lower.includes('infrastructure')) return 'infrastructure_damage';
-  return 'road_damage';
-};
+interface IncidentCategoryOption {
+  id: string;
+  label: string;
+}
 
-const toUiCategory = (catCode: string): string => {
-  switch (catCode) {
-    case 'road_damage':
-      return 'Road Infrastructure';
-    case 'water_leak':
-      return 'Water & Sanitation';
-    case 'garbage':
-      return 'Municipal Waste & Sanitation';
-    case 'streetlight':
-      return 'Energy & Power';
-    case 'drainage':
-      return 'Drainage & Flood Mitigation';
-    case 'pollution':
-      return 'Environmental Pollution';
-    case 'infrastructure_damage':
-      return 'Public Infrastructure';
-    default:
-      return 'Road Infrastructure';
-  }
-};
+interface ReportPreset {
+  id: string;
+  label: string;
+  category: string;
+  case_type: 'public' | 'personal' | 'uncertain';
+  notes: string;
+  location: {
+    latitude: number;
+    longitude: number;
+    road_name: string;
+    landmark: string;
+  };
+}
+
+interface ReportPresetsContent {
+  default_location: {
+    latitude: number;
+    longitude: number;
+    road_name: string;
+    landmark: string;
+  };
+  items: ReportPreset[];
+}
 
 export const ReportIncidentPage: React.FC = () => {
   const { user } = useAuth();
@@ -86,14 +77,30 @@ export const ReportIncidentPage: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Form State
-  const [category, setCategory] = useState('Road Infrastructure');
+  const [category, setCategory] = useState('');
   const [notes, setNotes] = useState('');
   const [isPrivate, setIsPrivate] = useState(false);
+  const {
+    content: categoryContent,
+    loading: categoriesLoading,
+    error: categoriesError,
+  } =
+    useSiteContent<{ items: IncidentCategoryOption[] }>('incident_categories');
+  const {
+    content: reportPresets,
+    loading: reportPresetsLoading,
+    error: reportPresetsError,
+  } = useSiteContent<ReportPresetsContent>('report_presets');
+  const {
+    content: reportGuidance,
+    loading: reportGuidanceLoading,
+    error: reportGuidanceError,
+  } = useSiteContent<{ private_case_label: string }>('report_guidance');
 
   // Phase 3 Location State
   const [incidentLocation, setIncidentLocation] = useState<IncidentLocation>({
-    latitude: 6.9271,
-    longitude: 79.8612,
+    latitude: 0,
+    longitude: 0,
     road_name: '',
     landmark: '',
     citizen_confirmed: false,
@@ -121,8 +128,25 @@ export const ReportIncidentPage: React.FC = () => {
   const [handoffRef, setHandoffRef] = useState<string>('');
   const { toast } = useToast();
 
-  // 1-Click Demo Presets for Testing Statutory Scenarios
-  const applyPreset = (type: 'pothole' | 'water_leak' | 'provincial' | 'demo_unverified') => {
+  const categoryLabel = categoryContent?.items.find((item) => item.id === category)?.label ?? category;
+
+  useEffect(() => {
+    const defaultLocation = reportPresets?.default_location;
+    if (defaultLocation && incidentLocation.latitude === 0 && incidentLocation.longitude === 0) {
+      setIncidentLocation({
+        ...defaultLocation,
+        citizen_confirmed: false,
+      });
+    }
+  }, [reportPresets, incidentLocation.latitude, incidentLocation.longitude]);
+
+  useEffect(() => {
+    if (!category && categoryContent?.items.length) {
+      setCategory(categoryContent.items[0].id);
+    }
+  }, [category, categoryContent]);
+
+  const applyPreset = (preset: ReportPreset) => {
     setHandoffSuccess(false);
     setAiAnalysis(null);
     setAiError(null);
@@ -130,67 +154,22 @@ export const ReportIncidentPage: React.FC = () => {
     setSelectedImage(null);
     setPreviewUrl(null);
 
-    let updatedLocation: IncidentLocation;
-    let newCategory = category;
-    let newIsPrivate = false;
-
-    if (type === 'pothole') {
-      newCategory = 'Road Infrastructure';
-      newIsPrivate = false;
-      setNotes('Deep asphalt crater across lane 2 on 4-lane national arterial highway.');
-      updatedLocation = {
-        latitude: 6.8912,
-        longitude: 79.8562,
-        road_name: 'Galle Road (Route A2)',
-        landmark: 'Near Bambalapitiya Junction, Colombo 04',
-        citizen_confirmed: true,
-        confirmation_timestamp: new Date().toISOString(),
-      };
-    } else if (type === 'water_leak') {
-      newCategory = 'Water & Sanitation';
-      newIsPrivate = true;
-      setNotes('PVC water pipe fractured inside domestic front garden, downstream of customer water meter.');
-      updatedLocation = {
-        latitude: 6.8344,
-        longitude: 79.8655,
-        road_name: 'No. 42/3, Temple Road',
-        landmark: 'Mount Lavinia Residential Compound',
-        citizen_confirmed: true,
-        confirmation_timestamp: new Date().toISOString(),
-      };
-    } else if (type === 'provincial') {
-      newCategory = 'Road Infrastructure';
-      newIsPrivate = false;
-      setNotes('Broken culvert edge on provincial link road connecting Nugegoda to Pagoda.');
-      updatedLocation = {
-        latitude: 6.8725,
-        longitude: 79.8980,
-        road_name: 'Pagoda Road (Route C105)',
-        landmark: 'Near Nugegoda Supermarket Junction',
-        citizen_confirmed: true,
-        confirmation_timestamp: new Date().toISOString(),
-      };
-    } else {
-      // Demo unverified council
-      newCategory = 'Road Infrastructure';
-      newIsPrivate = false;
-      setNotes('Broken road shoulder along local council lane.');
-      updatedLocation = {
-        latitude: 6.8520,
-        longitude: 79.8670,
-        road_name: 'Station Road Dehiwala',
-        landmark: 'Near Dehiwala Railway Station',
-        citizen_confirmed: true,
-        confirmation_timestamp: new Date().toISOString(),
-      };
-    }
-
-    setCategory(newCategory);
-    setIsPrivate(newIsPrivate);
-    setIncidentLocation(updatedLocation);
+    setCategory(preset.category);
+    setIsPrivate(preset.case_type === 'personal');
+    setNotes(preset.notes);
+    setIncidentLocation({
+      ...preset.location,
+      citizen_confirmed: true,
+      confirmation_timestamp: new Date().toISOString(),
+    });
 
     // Trigger statutory routing evaluation
-    handleEvaluateWithParams(newCategory, newIsPrivate, updatedLocation);
+    const confirmedLocation = {
+      ...preset.location,
+      citizen_confirmed: true,
+      confirmation_timestamp: new Date().toISOString(),
+    };
+    handleEvaluateWithParams(preset.category, preset.case_type === 'personal', confirmedLocation, preset.notes);
   };
 
   // Image File Handling
@@ -284,7 +263,7 @@ export const ReportIncidentPage: React.FC = () => {
     description: string;
     severity: string;
   }) => {
-    setCategory(toUiCategory(params.category));
+    setCategory(params.category);
     setIsPrivate(params.isPrivate);
     setNotes((prev) =>
       prev ? `${prev}\n\n[Visual Evidence]: ${params.description}` : params.description
@@ -299,17 +278,17 @@ export const ReportIncidentPage: React.FC = () => {
   const handleEvaluateWithParams = async (
     targetCategory: string,
     targetIsPrivate: boolean,
-    targetLocation: IncidentLocation
+    targetLocation: IncidentLocation,
+    targetNotes = notes
   ) => {
     setIsEvaluatingJurisdiction(true);
     setHandoffSuccess(false);
 
     try {
-      const catCode = toBackendCategory(targetCategory);
       const caseType = targetIsPrivate ? 'personal' : 'public';
 
       const response = await CivicApi.routeIncident({
-        incident_category: catCode,
+        incident_category: targetCategory,
         case_type: caseType,
         location: targetLocation,
       });
@@ -328,6 +307,16 @@ export const ReportIncidentPage: React.FC = () => {
         response.verification_status === 'verified' &&
         response.routing_status === 'routed'
       ) {
+        const authorityEmail =
+          response.recommended_department.official_email ||
+          response.recommended_department.contact_email;
+        if (!authorityEmail) {
+          setComplaint(null);
+          toast.warning('The selected department has no verified complaint email configured.', {
+            title: 'Department Contact Unavailable',
+          });
+          return;
+        }
         const fullLocationText = `${targetLocation.road_name || 'Road'}${
           targetLocation.landmark ? ', ' + targetLocation.landmark : ''
         } (${targetLocation.latitude.toFixed(4)}°N, ${targetLocation.longitude.toFixed(4)}°E)`;
@@ -336,14 +325,9 @@ export const ReportIncidentPage: React.FC = () => {
           incident_type: targetCategory,
           location: fullLocationText,
           authority_name: response.recommended_department.name,
-          authority_email:
-            response.recommended_department.official_email ||
-            response.recommended_department.contact_email ||
-            'info@gov.lk',
-          description: notes,
+          authority_email: authorityEmail,
+          description: targetNotes,
           severity: 'High',
-          citizen_name: 'Concerned Citizen',
-          citizen_phone: '+94 77 123 4567',
         });
         setComplaint(comp);
       } else {
@@ -358,11 +342,29 @@ export const ReportIncidentPage: React.FC = () => {
   };
 
   const handleEvaluate = () => {
+    if (!reportGuidance) {
+      toast.error(reportGuidanceError || 'Report guidance is unavailable. Try again after it loads.', {
+        title: 'Report Guidance Unavailable',
+      });
+      return;
+    }
+    if (!category) {
+      toast.warning('Select an incident category before routing.', { title: 'Category Required' });
+      return;
+    }
     handleEvaluateWithParams(category, isPrivate, incidentLocation);
   };
 
   // Citizen Approves Dispatch to Civic Ledger
   const handleApproveHandoff = async () => {
+    const citizenName = user?.displayName || user?.email;
+    if (!citizenName) {
+      toast.error('Your account profile must include a name or email before submitting a report.', {
+        title: 'Account Details Required',
+      });
+      return;
+    }
+
     try {
       const fullLocationText = `${incidentLocation.road_name || 'Road'}${
         incidentLocation.landmark ? ', ' + incidentLocation.landmark : ''
@@ -371,22 +373,21 @@ export const ReportIncidentPage: React.FC = () => {
       const dept = routingResult?.recommended_department;
 
       const record = await CivicApi.createIncident({
-        title: `${category} - ${incidentLocation.road_name || 'Incident'}`,
+        title: `${categoryLabel} - ${incidentLocation.road_name || 'Incident'}`,
         category,
         description: notes,
         location: fullLocationText,
         coordinates: `${incidentLocation.latitude.toFixed(4)}° N, ${incidentLocation.longitude.toFixed(4)}° E`,
         severity: 'High',
         is_private_property: isPrivate,
-        target_authority_id: dept?.id || 'triage_desk',
-        target_authority_name: dept?.name || 'Local Public Authority / Triage Desk',
-        target_authority_email:
-          dept?.official_email ||
-          dept?.contact_email ||
-          'triage@gov.lk',
-        citizen_name: user?.displayName || user?.email?.split('@')[0] || 'Verified Citizen',
-        citizen_phone: user?.phoneNumber || '+94 77 123 4567',
-        citizen_email: user?.email || 'citizen@civicsense.lk',
+        ...(dept?.id ? { target_authority_id: dept.id } : {}),
+        ...(dept?.name ? { target_authority_name: dept.name } : {}),
+        ...((dept?.official_email || dept?.contact_email)
+          ? { target_authority_email: dept.official_email || dept.contact_email }
+          : {}),
+        citizen_name: citizenName,
+        ...(user?.phoneNumber ? { citizen_phone: user.phoneNumber } : {}),
+        ...(user?.email ? { citizen_email: user.email } : {}),
       });
 
       setHandoffRef(record.reference_id);
@@ -416,7 +417,7 @@ export const ReportIncidentPage: React.FC = () => {
       ''
     ).split(',')[0].trim();
     const subject = encodeURIComponent(
-      `URGENT STATUTORY NOTICE: ${category} - ${incidentLocation.road_name || 'Location'} [${complaint.reference_id}]`
+      `URGENT STATUTORY NOTICE: ${categoryLabel} - ${incidentLocation.road_name || 'Location'} [${complaint.reference_id}]`
     );
     const body = encodeURIComponent(activeLang === 'en' ? complaint.complaint_en : complaint.complaint_si);
     return `mailto:${email}?subject=${subject}&body=${body}`;
@@ -432,47 +433,31 @@ export const ReportIncidentPage: React.FC = () => {
         </p>
       </div>
 
-      {/* Interactive Demonstration Presets Bar */}
+      {/* Database-Configured Report Presets */}
       <Card className="bg-sky-50 text-slate-800 border border-sky-100 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center space-x-2 text-teal-700 text-xs font-bold uppercase tracking-wider">
               <Sparkles className="w-4 h-4" />
-              <span>Statutory Jurisdiction Test Scenarios</span>
+              <span>Saved report presets</span>
             </div>
             <p className="text-xs text-slate-600 mt-1">
-              Select a benchmark case study to test deterministic routing logic:
+              Choose a configured preset to prefill the incident form.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => applyPreset('pothole')}
-              className="text-xs px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold transition flex items-center space-x-1.5 shadow-sm"
-            >
-              <Landmark className="w-3.5 h-3.5 text-brand-200" />
-              <span>Galle Rd (A2) ➜ RDA</span>
-            </button>
-            <button
-              onClick={() => applyPreset('provincial')}
-              className="text-xs px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold transition flex items-center space-x-1.5 shadow-sm"
-            >
-              <Compass className="w-3.5 h-3.5 text-sky-200" />
-              <span>Pagoda Rd (C) ➜ WPRDA</span>
-            </button>
-            <button
-              onClick={() => applyPreset('water_leak')}
-              className="text-xs px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold transition flex items-center space-x-1.5 shadow-sm"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-purple-200" />
-              <span>Domestic Leak ➜ Private Case</span>
-            </button>
-            <button
-              onClick={() => applyPreset('demo_unverified')}
-              className="text-xs px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold transition flex items-center space-x-1.5 shadow-sm"
-            >
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-200" />
-              <span>Station Rd ➜ Unverified Demo</span>
-            </button>
+            {reportPresetsLoading && <span className="text-xs text-slate-500">Loading presets...</span>}
+            {reportPresetsError && <span role="alert" className="text-xs text-red-700">{reportPresetsError}</span>}
+            {(reportPresets?.items ?? []).map((preset) => (
+              <button
+                key={preset.id}
+                onClick={() => applyPreset(preset)}
+                className="text-xs px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold transition flex items-center space-x-1.5 shadow-sm"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-brand-200" />
+                <span>{preset.label}</span>
+              </button>
+            ))}
           </div>
         </div>
       </Card>
@@ -619,6 +604,7 @@ export const ReportIncidentPage: React.FC = () => {
               {aiAnalysis && (
                 <ImageAnalysisCard
                   analysis={aiAnalysis}
+                  categories={categoryContent?.items ?? []}
                   onApply={handleApplyAiSuggestions}
                   onClear={() => {
                     setAiAnalysis(null);
@@ -647,12 +633,15 @@ export const ReportIncidentPage: React.FC = () => {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 pt-4">
-              <LocationPicker
-                value={incidentLocation}
-                onChange={(newLoc) => {
-                  setIncidentLocation(newLoc);
-                }}
-              />
+              {reportPresetsLoading ? (
+                <p className="text-sm text-slate-500">Loading default location settings...</p>
+              ) : reportPresetsError ? (
+                <p role="alert" className="text-sm text-red-700">{reportPresetsError}</p>
+              ) : incidentLocation.latitude === 0 && incidentLocation.longitude === 0 ? (
+                <p className="text-sm text-slate-500">Loading the configured default location...</p>
+              ) : (
+                <LocationPicker value={incidentLocation} onChange={setIncidentLocation} />
+              )}
             </CardContent>
           </Card>
 
@@ -673,14 +662,12 @@ export const ReportIncidentPage: React.FC = () => {
                   Incident Category
                 </label>
                 <Select value={category} onChange={(e) => setCategory(e.target.value)}>
-                  <option value="Road Infrastructure">Road Infrastructure (Class A, B, C, D, or Municipal)</option>
-                  <option value="Water & Sanitation">Water & Sanitation (Mains vs Domestic)</option>
-                  <option value="Energy & Power">Energy & Power (Streetlights / Grid Wiring)</option>
-                  <option value="Municipal Waste & Sanitation">Municipal Waste & Sanitation (Solid Waste)</option>
-                  <option value="Drainage & Flood Mitigation">Drainage & Flood Mitigation (Culverts)</option>
-                  <option value="Environmental Pollution">Environmental Pollution</option>
-                  <option value="Public Infrastructure">Public Infrastructure</option>
+                  {(categoryContent?.items ?? []).map((item) => (
+                    <option key={item.id} value={item.id}>{item.label}</option>
+                  ))}
                 </Select>
+                {categoriesLoading && <p className="text-xs text-slate-500 mt-1">Loading incident categories...</p>}
+                {categoriesError && <p role="alert" className="text-xs text-red-700 mt-1">{categoriesError}</p>}
               </div>
 
               <div>
@@ -697,22 +684,28 @@ export const ReportIncidentPage: React.FC = () => {
 
               {/* Private Property Demarcation Checkbox */}
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                <label className="flex items-center space-x-2.5 cursor-pointer text-xs font-medium text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={isPrivate}
-                    onChange={(e) => setIsPrivate(e.target.checked)}
-                    className="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300"
-                  />
-                  <span>Incident is on private premises / downstream of utility water meter</span>
-                </label>
+                {reportGuidance ? (
+                  <label className="flex items-center space-x-2.5 cursor-pointer text-xs font-medium text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={isPrivate}
+                      onChange={(e) => setIsPrivate(e.target.checked)}
+                      className="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300"
+                    />
+                    <span>{reportGuidance.private_case_label}</span>
+                  </label>
+                ) : reportGuidanceError ? (
+                  <p role="alert" className="text-xs text-red-700">{reportGuidanceError}</p>
+                ) : (
+                  <p className="text-xs text-slate-500">Loading report guidance...</p>
+                )}
               </div>
 
               <Button
                 variant="primary"
                 className="w-full bg-teal-600 hover:bg-teal-700"
                 onClick={handleEvaluate}
-                disabled={isEvaluatingJurisdiction}
+                disabled={isEvaluatingJurisdiction || reportGuidanceLoading || !reportGuidance}
               >
                 {isEvaluatingJurisdiction ? (
                   <>
@@ -749,7 +742,7 @@ export const ReportIncidentPage: React.FC = () => {
               {/* Phase 4: AI-Powered Multilingual Complaint Editor */}
               {routingResult.routing_status !== 'personal_case' && (
                 <ComplaintEditor
-                  incidentCategory={toBackendCategory(category)}
+                  incidentCategory={category}
                   caseType={isPrivate ? 'personal' : (aiAnalysis?.case_type || 'public')}
                   aiDescription={aiAnalysis?.description || notes}
                   incidentDetails={notes}

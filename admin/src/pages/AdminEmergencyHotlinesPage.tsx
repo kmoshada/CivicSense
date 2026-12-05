@@ -342,7 +342,7 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. 119 or 1990"
+                    placeholder="Emergency phone number"
                     value={formData.short_code || ''}
                     onChange={(e) => setFormData({ ...formData, short_code: e.target.value })}
                     className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-rose-500 font-mono font-bold"
@@ -375,7 +375,7 @@ export const AdminEmergencyHotlinesPage: React.FC = () => {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Sri Lanka Police Emergency Operations"
+                  placeholder="Emergency service name"
                   value={formData.name || ''}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-rose-500"

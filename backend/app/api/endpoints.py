@@ -68,6 +68,14 @@ def get_health():
         incidents_count=store.get_incidents_count()
     )
 
+@api_router.get("/v1/site-content/{content_key}")
+def get_site_content(content_key: str):
+    """Return one public content document from the configured database."""
+    content = store.get_site_content(content_key)
+    if content is None:
+        raise HTTPException(status_code=404, detail=f"Site content '{content_key}' was not found.")
+    return {"key": content_key, **content}
+
 @api_router.get("/v1/departments", response_model=List[Department])
 @api_router.get("/departments", response_model=List[Department], include_in_schema=False)
 def list_departments():
@@ -555,65 +563,6 @@ ROLE_PERMISSIONS: Dict[str, List[str]] = {
     ]
 }
 
-# Authority & Officer administrative directory
-ADMIN_PROFILES: Dict[str, Dict[str, Any]] = {
-    "admin@civicsense.gov.lk": {
-        "id": "admin_platform_01",
-        "name": "CivicSense Platform Administrator",
-        "email": "admin@civicsense.gov.lk",
-        "role": "platform_admin",
-        "department_id": None,
-        "department_name": "Ministry of Public Administration & Provincial Councils",
-        "password": "admin",
-    },
-    "rda.officer@rda.gov.lk": {
-        "id": "officer_rda_01",
-        "name": "Eng. Sunil Wickramasinghe",
-        "email": "rda.officer@rda.gov.lk",
-        "role": "officer",
-        "department_id": "rda",
-        "department_name": "Road Development Authority (RDA)",
-        "password": "rda",
-    },
-    "cmc.officer@cmc.gov.lk": {
-        "id": "officer_cmc_01",
-        "name": "Anura Senanayake (Chief Engineer)",
-        "email": "cmc.officer@cmc.gov.lk",
-        "role": "officer",
-        "department_id": "cmc",
-        "department_name": "Colombo Municipal Council (CMC)",
-        "password": "cmc",
-    },
-    "nwsdb.officer@waterboard.lk": {
-        "id": "officer_nwsdb_01",
-        "name": "Priyantha Jayasuriya (Drainage OIC)",
-        "email": "nwsdb.officer@waterboard.lk",
-        "role": "officer",
-        "department_id": "nwsdb",
-        "department_name": "National Water Supply & Drainage Board (NWSDB)",
-        "password": "nwsdb",
-    },
-    "ceb.officer@ceb.lk": {
-        "id": "officer_ceb_01",
-        "name": "Kanchana Perera (Grid Control)",
-        "email": "ceb.officer@ceb.lk",
-        "role": "officer",
-        "department_id": "ceb",
-        "department_name": "Ceylon Electricity Board (CEB)",
-        "password": "ceb",
-    },
-    "triage.lead@civicsense.gov.lk": {
-        "id": "officer_triage_01",
-        "name": "Dr. Nimal Fernando (National Triage Director)",
-        "email": "triage.lead@civicsense.gov.lk",
-        "role": "triage_lead",
-        "department_id": None,
-        "department_name": "National Public Incident Triage Centre",
-        "password": "triage",
-    },
-}
-
-
 def _generate_admin_token(email: str, profile_id: str, prefix: str = "cs_adm_") -> str:
     import base64
     import time
@@ -643,28 +592,20 @@ def _verify_admin_token(token_str: Optional[str]) -> Optional[AdminOfficerProfil
         data = json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
         email = data.get("email")
         if email:
-            p = store.get_admin_profile_by_email(email) or ADMIN_PROFILES.get(email)
-            if p:
-                role = p.get("role", "officer")
-                return AdminOfficerProfile(
-                    id=p["id"],
-                    name=p["name"],
-                    email=p["email"],
-                    role=role,
-                    department_id=p.get("department_id"),
-                    department_name=p.get("department_name"),
-                    permissions=ROLE_PERMISSIONS.get(role, [])
-                )
-        # Default fallback
-        return AdminOfficerProfile(
-            id=data.get("id", "admin_platform_01"),
-            name="Platform Administrator",
-            email=email or "admin@civicsense.gov.lk",
-            role="platform_admin",
-            department_id=None,
-            department_name="Ministry of Public Administration & Provincial Councils",
-            permissions=ROLE_PERMISSIONS.get("platform_admin", [])
-        )
+            profile = store.get_admin_profile_by_email(email)
+            if not profile:
+                return None
+            role = profile.get("role", "officer")
+            return AdminOfficerProfile(
+                id=profile["id"],
+                name=profile["name"],
+                email=profile["email"],
+                role=role,
+                department_id=profile.get("department_id"),
+                department_name=profile.get("department_name"),
+                permissions=ROLE_PERMISSIONS.get(role, [])
+            )
+        return None
     except Exception:
         return None
 
@@ -674,29 +615,8 @@ def _verify_admin_token(token_str: Optional[str]) -> Optional[AdminOfficerProfil
 def admin_login(req: AdminLoginRequest):
     """Authenticate Platform Administrator (Port 5174)."""
     email_clean = req.email.strip().lower()
-    profile = store.get_admin_profile_by_email(email_clean) or ADMIN_PROFILES.get(email_clean)
-
-    global_admin_pwd = os.getenv("ADMIN_PASSWORD", "admin123")
-    authenticated = False
-
-    if profile:
-        expected_pwd = profile.get("password")
-        if req.password == expected_pwd or req.password == global_admin_pwd:
-            authenticated = True
-    else:
-        # Check against global admin password
-        if req.password == global_admin_pwd and ("admin" in email_clean or "gov" in email_clean):
-            profile = {
-                "id": f"adm_{uuid.uuid4().hex[:6]}",
-                "name": email_clean.split("@")[0].replace(".", " ").title(),
-                "email": email_clean,
-                "role": "platform_admin",
-                "department_id": None,
-                "department_name": "Ministry of Public Administration & Provincial Councils",
-            }
-            authenticated = True
-
-    if not authenticated or not profile:
+    profile = store.get_admin_profile_by_email(email_clean)
+    if not profile or req.password != profile.get("password"):
         raise HTTPException(
             status_code=401,
             detail="Invalid administrative credentials. Please verify your administrator email and password.",
@@ -745,29 +665,8 @@ def verify_admin_session(
 def officer_login(req: OfficerLoginRequest):
     """Authenticate statutory public authority officer (Main Frontend Port 5173)."""
     email_clean = req.email.strip().lower()
-    profile = store.get_admin_profile_by_email(email_clean) or ADMIN_PROFILES.get(email_clean)
-
-    global_admin_pwd = os.getenv("ADMIN_PASSWORD", "admin123")
-    authenticated = False
-
-    if profile:
-        expected_pwd = profile.get("password")
-        if req.password == expected_pwd or req.password == global_admin_pwd:
-            authenticated = True
-    else:
-        # Check against global officer password
-        if req.password == global_admin_pwd and ("officer" in email_clean or "gov" in email_clean):
-            profile = {
-                "id": f"off_{uuid.uuid4().hex[:6]}",
-                "name": email_clean.split("@")[0].replace(".", " ").title(),
-                "email": email_clean,
-                "role": "officer",
-                "department_id": None,
-                "department_name": "Public Authority Officer",
-            }
-            authenticated = True
-
-    if not authenticated or not profile:
+    profile = store.get_admin_profile_by_email(email_clean)
+    if not profile or req.password != profile.get("password"):
         raise HTTPException(
             status_code=401,
             detail="Invalid officer credentials. Please verify your authority email and access key.",

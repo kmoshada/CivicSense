@@ -1,34 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { AdminApi, OfficerProfile } from '../services/adminApi';
 
-export interface DemoOfficer {
-  name: string;
-  email: string;
-  role: string;
-  departmentId: string | null;
-  departmentName: string;
-  badge: string;
-}
-
-export const DEMO_OFFICERS: Record<string, DemoOfficer> = {
-  super: {
-    name: 'CivicSense Platform Administrator',
-    email: 'admin@civicsense.gov.lk',
-    role: 'platform_admin',
-    departmentId: null,
-    departmentName: 'CivicSense Platform Operations & Governance',
-    badge: 'National Platform Superadmin',
-  },
-  triage: {
-    name: 'Dr. Nimal Fernando (National Triage Director)',
-    email: 'triage.lead@civicsense.gov.lk',
-    role: 'triage_lead',
-    departmentId: null,
-    departmentName: 'National Public Incident Triage Centre',
-    badge: 'National Triage Operations Lead',
-  },
-};
-
 interface AdminAuthContextType {
   officer: OfficerProfile | null;
   token: string | null;
@@ -37,7 +9,6 @@ interface AdminAuthContextType {
   activeDepartmentFilter: string;
   setActiveDepartmentFilter: (dept: string) => void;
   login: (email: string, password: string) => Promise<void>;
-  loginAsDemo: (key: keyof typeof DEMO_OFFICERS) => Promise<void>;
   logout: () => void;
 }
 
@@ -100,13 +71,6 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   };
 
-  const loginAsDemo = async (key: keyof typeof DEMO_OFFICERS) => {
-    const demo = DEMO_OFFICERS[key];
-    if (!demo) return;
-    const pwd = key === 'super' ? 'admin' : (key === 'triage' ? 'triage' : key);
-    await login(demo.email, pwd);
-  };
-
   const logout = () => {
     setOfficer(null);
     setToken(null);
@@ -125,7 +89,6 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         activeDepartmentFilter,
         setActiveDepartmentFilter,
         login,
-        loginAsDemo,
         logout,
       }}
     >

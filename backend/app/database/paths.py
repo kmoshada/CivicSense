@@ -32,7 +32,10 @@ def resolve_data_dir() -> str:
         "/app/data",
         "/data",
     ]
+    required_seed_files = ("departments.json", "routing_rules.json", "site_content.json")
     for path in candidates:
-        if os.path.isdir(path):
+        if os.path.isdir(path) and all(
+            os.path.exists(os.path.join(path, filename)) for filename in required_seed_files
+        ):
             return path
     return candidates[1]

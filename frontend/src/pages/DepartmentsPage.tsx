@@ -88,7 +88,9 @@ export const DepartmentsPage: React.FC = () => {
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
                       {dept.category}
                     </span>
-                    <Badge variant="success">SLA: {dept.response_sla_hours}h</Badge>
+                    <Badge variant="success">
+                      {dept.response_sla_hours == null ? 'SLA not configured' : `SLA: ${dept.response_sla_hours}h`}
+                    </Badge>
                   </div>
                   <CardTitle className="text-base mt-2">{dept.name}</CardTitle>
                   <p className="text-xs text-brand-700 font-medium sinhala-font">{dept.name_si}</p>

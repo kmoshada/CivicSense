@@ -12,7 +12,7 @@ CivicSense separates public citizen interactions (`frontend/` on port 5173) from
 
 ### Key Features of Authority Admin Portal
 - **Independent Vite + React + Tailwind App**: Dedicated build and dev runtime (`http://localhost:5174`) with authority-scoped command palette and triage layout.
-- **Authority Officer Authentication**: Role-based access control (RDA, CMC, NWSDB, CEB, or Super Admin) with 1-click test profiles and statutory backend token validation (`cs_adm_*`).
+- **Authority Officer Authentication**: Role-based access control for provisioned department officers and platform administrators, with backend-verified credentials and stateless session tokens.
 - **Live Incident Triage Queue**: Real-time filtering by authority jurisdiction, lifecycle status, severity, and text query.
 - **Status Lifecycle Workflow**: In-drawer transitions (`Submitted` → `Routed` → `In Review` → `Investigating` → `Resolved` / `Private Case (Closed)`).
 - **Statutory Inspector & Evidence Viewer**: Side-drawer inspection of citizen images, AI classification rationales, statutory citations, and contact details.
@@ -27,7 +27,7 @@ In Phase 5, CivicSense enables citizens to securely dispatch their approved civi
 ### Core Capabilities & Safety Guarantees
 - **Official Gmail API Client**: Direct integration via `google-api-python-client` and `google-auth-oauthlib`. No SMTP or third-party mailing proxies.
 - **Backend Token Encryption at Rest**: Sensitive OAuth refresh tokens and credentials are encrypted at rest using AES-128-CBC + HMAC-SHA256 (`cryptography.fernet.Fernet`). Tokens are never sent to the frontend or exposed in logs.
-- **Statutory Verified Recipient Enforcement**: The backend revalidates that the target recipient is an authoritative department from `data/departments.json` with `verification_status: "verified"` and a valid official email. Arbitrary recipient addresses, unverified demo departments (`dmlmc_demo`), and unrouted/manual review tickets are strictly rejected.
+- **Statutory Verified Recipient Enforcement**: The backend revalidates the target against the Firestore `departments` collection, requiring `verification_status: "verified"` and a valid official email. Arbitrary recipient addresses, unverified departments, and unrouted/manual review tickets are strictly rejected.
 - **Citizen-in-the-Loop Confirmation**: Emails are never dispatched automatically on page load or upon approval. The citizen must preview the email and click "Send Complaint", which opens an explicit confirmation dialog:
   > *"You are about to send this complaint to [department name] at [verified email address]. Do you want to continue?"*
 - **Unicode Support (English, Sinhala, Tamil)**: Full UTF-8 RFC 2822 MIME message formatting preserving Sinhala (`සිංහල`) and Tamil (`தமிழ்`) scripts without text corruption or silent modifications.
@@ -113,7 +113,7 @@ In Phase 4, CivicSense adds an AI-powered complaint drafting and citizen review 
 
 ### Key Capabilities
 - **Multilingual Official Correspondence**: Generates formal complaints in **English (`en`)**, **Sinhala (`si`)**, and **Tamil (`ta`)** based strictly on citizen-confirmed incident details, visual evidence, and verified department routing.
-- **Verified Directory Enforcement**: Recipient departments are resolved exclusively from `data/departments.json` on the backend. Unverified departments or missing recommendations produce neutral triage drafts without falsely addressing an official recipient.
+- **Verified Directory Enforcement**: Recipient departments are resolved exclusively from the Firestore `departments` collection on the backend. `data/departments.json` is only an initial seed; unverified departments or missing recommendations produce neutral triage drafts without falsely addressing an official recipient.
 - **Non-Hallucination Guardrails**: Never invents incident dates, street addresses, legal liabilities, or damages; surfaces missing location/department details in `missing_information`.
 - **Citizen-in-the-Loop Persistence**: Drafts are persisted with `original_ai_subject` / `original_ai_body` preserved alongside citizen edits, with status transitions (`draft` → `edited` → `approved`) and strict `user_id` ownership checks.
 
@@ -174,6 +174,13 @@ Powered by the official Google Gen AI Python SDK (`google-genai`) using models s
 ---
 
 ## API Specifications
+
+### Public Site Content
+```http
+GET /api/v1/site-content/{content_key}
+```
+- Returns a public content document from the Firestore `site_content` collection (for example `faqs`, `report_presets`, or `emergency_guidance`).
+- JSON files in `data/` provide initial seed documents only. At startup, missing documents are added to Firestore; existing database content is not overwritten.
 
 ### 1. Deterministic Department Routing Endpoint
 ```http
@@ -317,17 +324,18 @@ CivicSense/
 
 ## Persistent Storage: Google Cloud Firestore
 
-CivicSense supports persistent cloud storage via Google Cloud Firestore alongside zero-dependency in-memory storage for offline development and testing.
+CivicSense requires Google Cloud Firestore for all non-test backend runs. Automated tests use an in-memory store when `ENVIRONMENT=test`; the application does not silently fall back to local memory.
 
 ### Storage Modes
-- **In-Memory Store (Default)**: Set `USE_FIRESTORE=false`. Ideal for offline development and fast test execution (runs all 60 tests in ~3s).
-- **Cloud Firestore**: Set `USE_FIRESTORE=true` in `backend/.env`. Connects using Google Application Default Credentials (ADC) or a Service Account key.
-- **Local Firebase Emulator**: Set `FIRESTORE_EMULATOR_HOST=localhost:8080`.
+- **Cloud Firestore**: Set `USE_FIRESTORE=true` in `backend/.env`. Connect using Google Application Default Credentials (ADC) or the configured service identity.
+- **Local Firebase Emulator**: Set `FIRESTORE_EMULATOR_HOST=localhost:8080` and configure a Firestore project ID.
+- **Automated tests**: The test configuration sets `ENVIRONMENT=test`, which selects the in-memory test store.
 
 ### Environment Configuration (`backend/.env`)
 ```env
-# Database Storage (false = in-memory store, true = Google Cloud Firestore)
-USE_FIRESTORE=false
+# Database Storage (required outside tests)
+USE_FIRESTORE=true
+ENVIRONMENT=development
 FIRESTORE_PROJECT_ID=civicsense-lk
 FIRESTORE_DATABASE_ID=(default)
 # FIRESTORE_EMULATOR_HOST=localhost:8080

@@ -78,6 +78,39 @@ class TestFirestoreStore(unittest.TestCase):
         mock_firestore_cls.assert_called_with(project="test-civicsense-lk", database="(default)")
 
     @patch("google.cloud.firestore.Client")
+    def test_firestore_seeds_missing_site_content_without_overwriting_existing(self, mock_firestore_cls):
+        mock_client = MagicMock()
+        mock_firestore_cls.return_value = mock_client
+        collections = {}
+        mock_client.collection.side_effect = lambda name: collections.setdefault(name, MagicMock())
+
+        existing_ref = MagicMock()
+        existing_ref.get.return_value.exists = True
+        missing_ref = MagicMock()
+        missing_ref.get.return_value.exists = False
+        site_content_col = collections.setdefault("site_content", MagicMock())
+        site_content_col.document.side_effect = {
+            "existing": existing_ref,
+            "missing": missing_ref,
+        }.get
+        mock_batch = MagicMock()
+        mock_client.batch.return_value = mock_batch
+        seed_content = [
+            {"key": "existing", "title": "Keep database version"},
+            {"key": "missing", "title": "Add new content"},
+        ]
+
+        with patch.object(
+            FirestoreIncidentStore,
+            "_load_local_catalog_files",
+            return_value=([], [], [], [], seed_content),
+        ):
+            FirestoreIncidentStore(project_id="test-civicsense-lk")
+
+        mock_batch.set.assert_called_once_with(missing_ref, {"title": "Add new content"})
+        mock_batch.commit.assert_called_once()
+
+    @patch("google.cloud.firestore.Client")
     def test_firestore_complaint_crud_operations(self, mock_firestore_cls):
         mock_client = MagicMock()
         mock_firestore_cls.return_value = mock_client

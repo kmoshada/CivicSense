@@ -3,11 +3,31 @@ import { BarChart3, TrendingUp, CheckCircle, ShieldCheck, Clock, Layers, AlertCi
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { CivicApi, AnalyticsSummary } from '../services/api';
+import { useSiteContent } from '../hooks/useSiteContent';
+
+interface AnalyticsGuidance {
+  title: string;
+  description: string;
+  routing_rate_label: string;
+  routing_rate_description: string;
+  triage_latency_label: string;
+  triage_latency_description: string;
+  private_cases_label: string;
+  private_cases_description: string;
+  authority_breakdown_title: string;
+  authority_breakdown_description: string;
+  no_reports: string;
+  details_title: string;
+  details_description: string;
+  private_water_case: string;
+}
 
 export const AnalyticsPage: React.FC = () => {
   const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { content: guidance, error: guidanceError } =
+    useSiteContent<AnalyticsGuidance>('analytics_guidance');
 
   const loadData = () => {
     setIsLoading(true);
@@ -28,18 +48,18 @@ export const AnalyticsPage: React.FC = () => {
   return (
     <div className="py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Civic Triage & Routing Analytics</h1>
+        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{guidance?.title}</h1>
         <p className="text-xs text-slate-500">
-          Real-time metrics on statutory jurisdiction routing, municipal spam reduction, and triage velocity.
+          {guidance?.description}
         </p>
       </div>
 
       {/* Error Alert Banner */}
-      {error && (
+      {(error || guidanceError) && (
         <div className="p-4 bg-red-50 border border-red-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-red-700 animate-fade-in shadow-sm">
           <div className="flex items-center space-x-2">
             <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
-            <span className="font-medium">{error}</span>
+            <span className="font-medium">{error || guidanceError}</span>
           </div>
           <Button
             variant="outline"
@@ -70,18 +90,20 @@ export const AnalyticsPage: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <Card className="bg-gradient-to-br from-brand-600 to-brand-700 text-white border-0">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-brand-100">Statutory Routing Rate</span>
+              <span className="text-xs font-semibold text-brand-100">{guidance?.routing_rate_label}</span>
               <TrendingUp className="w-5 h-5 text-brand-200" />
             </div>
             <p className="text-4xl font-extrabold mt-3">
-              {analytics?.total_reports ? '100%' : 'N/A'}
+              {analytics?.total_reports
+                ? `${Math.round((analytics.routed_to_authorities / analytics.total_reports) * 100)}%`
+                : 'N/A'}
             </p>
-            <p className="text-xs text-brand-100 mt-1">Zero misallocated municipal jurisdiction dispatches</p>
+            <p className="text-xs text-brand-100 mt-1">{guidance?.routing_rate_description}</p>
           </Card>
 
           <Card className="bg-gradient-to-br from-teal-600 to-teal-700 text-white border-0">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-teal-100">Average Triage Latency</span>
+              <span className="text-xs font-semibold text-teal-100">{guidance?.triage_latency_label}</span>
               <Clock className="w-5 h-5 text-teal-200" />
             </div>
             <p className="text-4xl font-extrabold mt-3">
@@ -89,18 +111,18 @@ export const AnalyticsPage: React.FC = () => {
                 ? `${analytics.average_triage_seconds.toFixed(1)}s`
                 : (analytics?.total_reports ? '0.0s' : '--')}
             </p>
-            <p className="text-xs text-teal-100 mt-1">From upload to verified authority recommendation</p>
+            <p className="text-xs text-teal-100 mt-1">{guidance?.triage_latency_description}</p>
           </Card>
 
           <Card className="bg-gradient-to-br from-purple-600 to-purple-700 text-white border-0">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-purple-100">Municipal Spam Diverted</span>
+              <span className="text-xs font-semibold text-purple-100">{guidance?.private_cases_label}</span>
               <ShieldCheck className="w-5 h-5 text-purple-200" />
             </div>
             <p className="text-4xl font-extrabold mt-3">
-              {analytics?.private_cases_prevented_from_spam ?? 0}
+              {analytics?.private_cases_prevented_from_spam ?? '--'}
             </p>
-            <p className="text-xs text-purple-100 mt-1">Private cases filtered from wasting NWSDB/CMC crews</p>
+            <p className="text-xs text-purple-100 mt-1">{guidance?.private_cases_description}</p>
           </Card>
         </div>
       )}
@@ -109,8 +131,8 @@ export const AnalyticsPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>Dispatches by Competent Authority</CardTitle>
-            <CardDescription>Number of verified reports successfully routed by department</CardDescription>
+            <CardTitle>{guidance?.authority_breakdown_title}</CardTitle>
+            <CardDescription>{guidance?.authority_breakdown_description}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 pt-2">
             {isLoading ? (
@@ -142,30 +164,18 @@ export const AnalyticsPage: React.FC = () => {
                 );
               })
             ) : (
-              <p className="text-xs text-slate-400 py-6 text-center">No reports recorded yet.</p>
+              <p className="text-xs text-slate-400 py-6 text-center">{guidance?.no_reports}</p>
             )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>The Civic Efficiency Dividend</CardTitle>
-            <CardDescription>Why contextual verification saves public resources</CardDescription>
+            <CardTitle>{guidance?.details_title}</CardTitle>
+            <CardDescription>{guidance?.details_description}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-xs text-slate-600 pt-2 leading-relaxed">
-            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
-              <span className="font-bold text-slate-900 block">1. Road Hierarchy Mapping (RDA vs CMC)</span>
-              <p>
-                In Colombo, over 40% of pothole complaints submitted to the Municipal Council actually occur on Class A/B National Arterial Highways (e.g., Galle Road Route A2, Kandy Road A1). CivicSense directly diverts these to the RDA Western Directorate, eliminating weeks of bureaucratic back-and-forth.
-              </p>
-            </div>
-
-            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
-              <span className="font-bold text-slate-900 block">2. Utility Boundary Enforcement (NWSDB vs Private)</span>
-              <p>
-                NWSDB emergency leak repair crews (Hotline 1939) frequently arrive at reported water bursts only to discover the leak is downstream of the consumer meter inside private property. CivicSense catches boundary demarcation in the verification step, providing the citizen with domestic shutoff guidance and protecting public crews for true mainline bursts.
-              </p>
-            </div>
+            <p>{guidance?.private_water_case}</p>
           </CardContent>
         </Card>
       </div>
