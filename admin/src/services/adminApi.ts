@@ -207,6 +207,51 @@ export interface RoutingRule {
   private_boundary_keywords?: string[];
 }
 
+export interface Jurisdiction {
+  id: string;
+  code: string;
+  name: string;
+  name_si?: string;
+  name_ta?: string;
+  level: 'national' | 'province' | 'district' | 'local_authority' | 'divisional_secretariat';
+  parent_id?: string;
+  province?: string;
+  district?: string;
+  statutory_authority_id?: string;
+  council_type?: string;
+  active: boolean;
+  notes?: string;
+}
+
+export interface EmergencyService {
+  id: string;
+  name: string;
+  name_si?: string;
+  name_ta?: string;
+  short_code: string;
+  alternate_numbers?: string[];
+  category: 'police' | 'medical' | 'disaster' | 'fire' | 'utilities' | 'child_women_protection' | 'general';
+  operator: string;
+  jurisdiction_scope: string;
+  is_toll_free: boolean;
+  available_24_7: boolean;
+  priority: number;
+  description?: string;
+  verified: boolean;
+}
+
+export interface AuditLog {
+  id: string;
+  timestamp: string;
+  actor_email: string;
+  actor_role: string;
+  action: string;
+  target_resource: string;
+  resource_id?: string;
+  details?: Record<string, any>;
+  ip_address?: string;
+}
+
 export const AdminApi = {
   async login(email: string, password: string): Promise<AdminLoginResponse> {
     const res = await adminClient.post<AdminLoginResponse>('/v1/admin/login', { email, password });
@@ -250,22 +295,22 @@ export const AdminApi = {
   },
 
   async getDepartments(): Promise<Department[]> {
-    const res = await adminClient.get<Department[]>('/departments');
+    const res = await adminClient.get<Department[]>('/v1/departments');
     return res.data;
   },
 
   async createDepartment(dept: Partial<Department>): Promise<Department> {
-    const res = await adminClient.post<Department>('/departments', dept);
+    const res = await adminClient.post<Department>('/v1/departments', dept);
     return res.data;
   },
 
   async updateDepartment(id: string, updates: Partial<Department>): Promise<Department> {
-    const res = await adminClient.put<Department>(`/departments/${id}`, updates);
+    const res = await adminClient.put<Department>(`/v1/departments/${id}`, updates);
     return res.data;
   },
 
   async deleteDepartment(id: string): Promise<{ success: boolean; message: string }> {
-    const res = await adminClient.delete<{ success: boolean; message: string }>(`/departments/${id}`);
+    const res = await adminClient.delete<{ success: boolean; message: string }>(`/v1/departments/${id}`);
     return res.data;
   },
 
@@ -275,17 +320,69 @@ export const AdminApi = {
   },
 
   async createRoutingRule(rule: Partial<RoutingRule>): Promise<RoutingRule> {
-    const res = await adminClient.post<RoutingRule>('/routing-rules', rule);
+    const res = await adminClient.post<RoutingRule>('/v1/routing-rules', rule);
     return res.data;
   },
 
   async updateRoutingRule(id: string, updates: Partial<RoutingRule>): Promise<RoutingRule> {
-    const res = await adminClient.put<RoutingRule>(`/routing-rules/${id}`, updates);
+    const res = await adminClient.put<RoutingRule>(`/v1/routing-rules/${id}`, updates);
     return res.data;
   },
 
   async deleteRoutingRule(id: string): Promise<{ success: boolean; message: string }> {
-    const res = await adminClient.delete<{ success: boolean; message: string }>(`/routing-rules/${id}`);
+    const res = await adminClient.delete<{ success: boolean; message: string }>(`/v1/routing-rules/${id}`);
+    return res.data;
+  },
+
+  async getJurisdictions(params: { level?: string; province?: string; district?: string } = {}): Promise<Jurisdiction[]> {
+    const res = await adminClient.get<Jurisdiction[]>('/v1/jurisdictions', { params });
+    return res.data;
+  },
+
+  async createJurisdiction(data: Partial<Jurisdiction>): Promise<Jurisdiction> {
+    const res = await adminClient.post<Jurisdiction>('/v1/jurisdictions', data);
+    return res.data;
+  },
+
+  async updateJurisdiction(id: string, data: Partial<Jurisdiction>): Promise<Jurisdiction> {
+    const res = await adminClient.put<Jurisdiction>(`/v1/jurisdictions/${id}`, data);
+    return res.data;
+  },
+
+  async deleteJurisdiction(id: string): Promise<{ success: boolean; message: string }> {
+    const res = await adminClient.delete<{ success: boolean; message: string }>(`/v1/jurisdictions/${id}`);
+    return res.data;
+  },
+
+  async getEmergencyServices(category?: string): Promise<EmergencyService[]> {
+    const res = await adminClient.get<EmergencyService[]>('/v1/emergency-services', {
+      params: category && category !== 'all' ? { category } : undefined,
+    });
+    return res.data;
+  },
+
+  async createEmergencyService(data: Partial<EmergencyService>): Promise<EmergencyService> {
+    const res = await adminClient.post<EmergencyService>('/v1/emergency-services', data);
+    return res.data;
+  },
+
+  async updateEmergencyService(id: string, data: Partial<EmergencyService>): Promise<EmergencyService> {
+    const res = await adminClient.put<EmergencyService>(`/v1/emergency-services/${id}`, data);
+    return res.data;
+  },
+
+  async deleteEmergencyService(id: string): Promise<{ success: boolean; message: string }> {
+    const res = await adminClient.delete<{ success: boolean; message: string }>(`/v1/emergency-services/${id}`);
+    return res.data;
+  },
+
+  async getAuditLogs(params: { limit?: number; action?: string } = {}): Promise<AuditLog[]> {
+    const res = await adminClient.get<AuditLog[]>('/v1/audit-logs', { params });
+    return res.data;
+  },
+
+  async getReportingHistory(params: { limit?: number; department_id?: string; status?: string; search?: string } = {}): Promise<IncidentReport[]> {
+    const res = await adminClient.get<IncidentReport[]>('/v1/incidents/history', { params });
     return res.data;
   },
 

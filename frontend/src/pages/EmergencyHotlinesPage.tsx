@@ -21,7 +21,7 @@ import {
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
-import { CivicApi, Department } from '../services/api';
+import { CivicApi, EmergencyService, Department } from '../services/api';
 
 export interface HotlineItem {
   id: string;
@@ -41,6 +41,7 @@ export interface HotlineItem {
 export const EmergencyHotlinesPage: React.FC = () => {
   const [filter, setFilter] = useState<string>('all');
   const [search, setSearch] = useState<string>('');
+  const [emergencyServices, setEmergencyServices] = useState<EmergencyService[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -49,15 +50,19 @@ export const EmergencyHotlinesPage: React.FC = () => {
     let isMounted = true;
     setLoading(true);
 
-    CivicApi.getDepartments()
-      .then((data) => {
+    Promise.all([
+      CivicApi.getEmergencyServices().catch(() => []),
+      CivicApi.getDepartments().catch(() => []),
+    ])
+      .then(([services, depts]) => {
         if (!isMounted) return;
-        setDepartments(data || []);
+        setEmergencyServices(services);
+        setDepartments(depts);
         setError(null);
       })
       .catch((err) => {
         if (!isMounted) return;
-        console.error('Failed to load department hotlines:', err);
+        console.error('Failed to load emergency hotlines:', err);
         setError('Failed to load authoritative emergency contact directory from database.');
       })
       .finally(() => {
@@ -70,6 +75,58 @@ export const EmergencyHotlinesPage: React.FC = () => {
   }, []);
 
   const hotlines: HotlineItem[] = React.useMemo(() => {
+    // If dynamic emergency services exist in database, map them first
+    if (emergencyServices.length > 0) {
+      return emergencyServices.map((es) => {
+        let category: 'safety' | 'medical' | 'utility' | 'disaster' | 'roads' = 'utility';
+        let icon = Zap;
+        let color = 'from-yellow-500 to-amber-600';
+        let badge = 'Statutory Utility';
+        let badgeColor = 'bg-yellow-100 text-yellow-800 border-yellow-200';
+
+        if (es.category === 'police' || es.category === 'fire') {
+          category = 'safety';
+          icon = es.category === 'fire' ? Flame : ShieldAlert;
+          color = 'from-blue-600 to-indigo-700';
+          badge = es.category === 'fire' ? 'Fire & Rescue' : 'Public Safety & Police';
+          badgeColor = 'bg-red-100 text-red-800 border-red-200';
+        } else if (es.category === 'medical') {
+          category = 'medical';
+          icon = HeartPulse;
+          color = 'from-rose-500 to-red-600';
+          badge = 'Medical Emergency';
+          badgeColor = 'bg-rose-100 text-rose-800 border-rose-200';
+        } else if (es.category === 'disaster') {
+          category = 'disaster';
+          icon = AlertOctagon;
+          color = 'from-amber-600 to-red-600';
+          badge = 'Natural Disaster';
+          badgeColor = 'bg-amber-100 text-amber-800 border-amber-200';
+        } else if (es.category === 'utilities') {
+          category = 'utility';
+          icon = Droplet;
+          color = 'from-sky-500 to-blue-600';
+          badge = 'Essential Utility';
+          badgeColor = 'bg-sky-100 text-sky-800 border-sky-200';
+        }
+
+        return {
+          id: es.id,
+          name: es.name,
+          sinhalaName: es.name_si,
+          number: es.short_code,
+          altNumber: es.alternate_numbers?.[0],
+          category,
+          hours: es.available_24_7 ? '24/7 Rapid Response' : 'Official Operating Hours',
+          description: es.description || `${es.operator} — ${es.jurisdiction_scope}`,
+          icon,
+          color,
+          badge,
+          badgeColor,
+        };
+      });
+    }
+
     return departments
       .filter((d) => d.hotline || d.official_phone || d.phone)
       .map((d) => {

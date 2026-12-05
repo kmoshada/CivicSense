@@ -15,7 +15,10 @@ import {
   CheckCircle2,
   AlertCircle,
   PanelLeftClose,
-  PanelLeftOpen
+  PanelLeftOpen,
+  MapPin,
+  PhoneCall,
+  History
 } from 'lucide-react';
 import { useAdminAuth } from '../contexts/AdminAuthContext';
 import { AdminApi, HealthStatus, Department } from '../services/adminApi';
@@ -60,9 +63,12 @@ export const AdminLayout: React.FC = () => {
 
   const navItems = [
     { label: 'Triage Console', path: '/', icon: LayoutDashboard },
+    { label: 'Jurisdictions', path: '/jurisdictions', icon: MapPin },
+    { label: 'Emergency Hotlines', path: '/emergency', icon: PhoneCall },
     { label: 'Departments', path: '/departments', icon: Landmark },
     { label: 'Civic Analytics', path: '/analytics', icon: BarChart3 },
     { label: 'Statutory Rules', path: '/rules', icon: BookOpen },
+    { label: 'Reporting History', path: '/history', icon: History },
     { label: 'Settings', path: '/settings', icon: Settings },
   ];
 

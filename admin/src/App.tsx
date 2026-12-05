@@ -7,6 +7,9 @@ import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { AdminDepartmentsPage } from './pages/AdminDepartmentsPage';
 import { AdminAnalyticsPage } from './pages/AdminAnalyticsPage';
 import { AdminRoutingRulesPage } from './pages/AdminRoutingRulesPage';
+import { AdminJurisdictionsPage } from './pages/AdminJurisdictionsPage';
+import { AdminEmergencyHotlinesPage } from './pages/AdminEmergencyHotlinesPage';
+import { AdminReportingHistoryPage } from './pages/AdminReportingHistoryPage';
 import { AdminSettingsPage } from './pages/AdminSettingsPage';
 import { ToastProvider } from './contexts/ToastContext';
 import { ToastContainer } from './components/ui/Toast';
@@ -51,9 +54,12 @@ export const App: React.FC = () => {
               }
             >
               <Route index element={<AdminDashboardPage />} />
+              <Route path="jurisdictions" element={<AdminJurisdictionsPage />} />
+              <Route path="emergency" element={<AdminEmergencyHotlinesPage />} />
               <Route path="departments" element={<AdminDepartmentsPage />} />
               <Route path="analytics" element={<AdminAnalyticsPage />} />
               <Route path="rules" element={<AdminRoutingRulesPage />} />
+              <Route path="history" element={<AdminReportingHistoryPage />} />
               <Route path="settings" element={<AdminSettingsPage />} />
             </Route>
 

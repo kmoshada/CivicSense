@@ -24,6 +24,7 @@ import { OfficerLoginPage } from './pages/officer/OfficerLoginPage';
 import { OfficerDashboardPage } from './pages/officer/OfficerDashboardPage';
 import { OfficerSettingsPage } from './pages/officer/OfficerSettingsPage';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { CitizenProtectedRoute } from './components/auth/CitizenProtectedRoute';
 import { Loader2 } from 'lucide-react';
 
 const OfficerProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -88,10 +89,38 @@ export const App: React.FC = () => {
 
               {/* Dashboard and Core Application Modules (Rendered with Pinned Sidebar Preserved) */}
               <Route element={<DashboardLayout />}>
-                <Route path="/app" element={<DashboardPage />} />
-                <Route path="/report" element={<ReportIncidentPage />} />
-                <Route path="/my-reports" element={<MyReportsPage />} />
-                <Route path="/settings" element={<SettingsPage />} />
+                <Route
+                  path="/app"
+                  element={
+                    <CitizenProtectedRoute>
+                      <DashboardPage />
+                    </CitizenProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/report"
+                  element={
+                    <CitizenProtectedRoute>
+                      <ReportIncidentPage />
+                    </CitizenProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/my-reports"
+                  element={
+                    <CitizenProtectedRoute>
+                      <MyReportsPage />
+                    </CitizenProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/settings"
+                  element={
+                    <CitizenProtectedRoute>
+                      <SettingsPage />
+                    </CitizenProtectedRoute>
+                  }
+                />
 
                 {/* Dashboard-embedded versions with Sidebar preserved */}
                 <Route path="/app/how-it-works" element={<HowItWorksPage />} />

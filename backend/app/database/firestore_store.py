@@ -16,6 +16,9 @@ from app.models.schemas import (
     ApprovalStatusEnum,
     ComplaintUpdateRequest,
     ComplaintSubmissionRecord,
+    Jurisdiction,
+    EmergencyService,
+    AuditLog,
 )
 
 logger = logging.getLogger(__name__)
@@ -50,9 +53,12 @@ class FirestoreIncidentStore:
         )
         self.database_id = database_id or os.getenv("FIRESTORE_DATABASE_ID", "(default)")
 
-        # Read-only static catalog cache per instance (populated from bundled JSON / Firestore)
+        # Read-only static catalog cache per instance (populated from Firestore or fallback seeds)
         self.cached_departments: Dict[str, Department] = {}
         self.cached_routing_rules: List[Dict[str, Any]] = []
+        self.cached_jurisdictions: Dict[str, Jurisdiction] = {}
+        self.cached_emergency_services: Dict[str, EmergencyService] = {}
+        self.cached_admin_profiles: Dict[str, Dict[str, Any]] = {}
 
         # Initialize Firestore Client
         if self.project_id:
@@ -134,65 +140,97 @@ class FirestoreIncidentStore:
     def audit_col(self):
         return self.db.collection("audit_logs")
 
+    @property
+    def jurisdictions_col(self):
+        return self.db.collection("jurisdictions")
+
+    @property
+    def emergency_services_col(self):
+        return self.db.collection("emergency_services")
+
+    @property
+    def admin_profiles_col(self):
+        return self.db.collection("admin_profiles")
+
     # ----------------------------------------------------
     # Seeding & Cache Loading
     # ----------------------------------------------------
-    def _load_local_catalog_files(self) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    def _load_local_catalog_files(self) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
         data_dir = resolve_data_dir()
         dept_file = os.path.join(data_dir, "departments.json")
         rules_file = os.path.join(data_dir, "routing_rules.json")
+        jur_file = os.path.join(data_dir, "jurisdictions.json")
+        emg_file = os.path.join(data_dir, "emergency_services.json")
 
         depts_data: List[Dict[str, Any]] = []
         rules_list: List[Dict[str, Any]] = []
+        jur_data: List[Dict[str, Any]] = []
+        emg_data: List[Dict[str, Any]] = []
 
         if os.path.exists(dept_file):
-            with open(dept_file, "r", encoding="utf-8") as f:
-                depts_data = json.load(f)
+            try:
+                with open(dept_file, "r", encoding="utf-8") as f:
+                    depts_data = json.load(f)
+            except Exception as e:
+                logger.warning(f"Failed to read local departments.json: {e}")
 
         if os.path.exists(rules_file):
-            with open(rules_file, "r", encoding="utf-8") as f:
-                rules_data = json.load(f)
-                rules_list = rules_data if isinstance(rules_data, list) else rules_data.get("rules", [])
+            try:
+                with open(rules_file, "r", encoding="utf-8") as f:
+                    r_data = json.load(f)
+                    rules_list = r_data if isinstance(r_data, list) else r_data.get("rules", [])
+            except Exception as e:
+                logger.warning(f"Failed to read local routing_rules.json: {e}")
 
-        return depts_data, rules_list
+        if os.path.exists(jur_file):
+            try:
+                with open(jur_file, "r", encoding="utf-8") as f:
+                    jur_data = json.load(f)
+            except Exception as e:
+                logger.warning(f"Failed to read local jurisdictions.json: {e}")
+
+        if os.path.exists(emg_file):
+            try:
+                with open(emg_file, "r", encoding="utf-8") as f:
+                    emg_data = json.load(f)
+            except Exception as e:
+                logger.warning(f"Failed to read local emergency_services.json: {e}")
+
+        return depts_data, rules_list, jur_data, emg_data
 
     def _ensure_seed_data(self):
-        """Loads static JSON seed data into Firestore if collections are empty."""
+        """Loads static JSON seed data into Firestore ONLY if collections are empty in the database."""
         try:
-            local_depts, local_rules = self._load_local_catalog_files()
+            local_depts, local_rules, local_jurs, local_emgs = self._load_local_catalog_files()
         except Exception as e:
             logger.warning(f"Failed to read local seed files: {e}")
-            local_depts, local_rules = [], []
+            local_depts, local_rules, local_jurs, local_emgs = [], [], [], []
 
-        # 1. Departments
+        # 1. Departments - DB is single source of truth
         try:
-            dept_docs = list(self.depts_col.limit(1).stream())
-            if not dept_docs and local_depts:
-                logger.info("Seeding Firestore 'departments' collection from departments.json...")
+            dept_sample = list(self.depts_col.limit(1).stream())
+            if not dept_sample and local_depts:
+                logger.info("Firestore 'departments' empty; seeding from departments.json...")
                 batch = self.db.batch()
                 for d in local_depts:
                     doc_ref = self.depts_col.document(d["id"])
                     batch.set(doc_ref, d)
                     self.cached_departments[d["id"]] = Department(**d)
                 batch.commit()
-            elif local_depts:
-                # Prefer bundled authoritative ledger in cache to avoid cold-start full scans
-                for d in local_depts:
-                    self.cached_departments[d["id"]] = Department(**d)
             else:
                 for doc in self.depts_col.limit(200).stream():
                     d_data = doc.to_dict()
                     self.cached_departments[d_data["id"]] = Department(**d_data)
         except Exception as e:
-            logger.warning(f"Failed to check/seed Firestore departments: {e}. Fallback to local file.")
+            logger.warning(f"Failed to load Firestore departments: {e}. Fallback to local seeds.")
             for d in local_depts:
                 self.cached_departments[d["id"]] = Department(**d)
 
-        # 2. Routing Rules
+        # 2. Routing Rules - DB is single source of truth
         try:
-            rule_docs = list(self.rules_col.limit(1).stream())
-            if not rule_docs and local_rules:
-                logger.info("Seeding Firestore 'routing_rules' collection from routing_rules.json...")
+            rule_sample = list(self.rules_col.limit(1).stream())
+            if not rule_sample and local_rules:
+                logger.info("Firestore 'routing_rules' empty; seeding from routing_rules.json...")
                 batch = self.db.batch()
                 for r in local_rules:
                     rule_id = r.get("id") or f"rule_{uuid.uuid4().hex[:8]}"
@@ -201,13 +239,125 @@ class FirestoreIncidentStore:
                     batch.set(doc_ref, r)
                 batch.commit()
                 self.cached_routing_rules = local_rules
-            elif local_rules:
-                self.cached_routing_rules = local_rules
             else:
                 self.cached_routing_rules = [doc.to_dict() for doc in self.rules_col.limit(500).stream()]
         except Exception as e:
-            logger.warning(f"Failed to check/seed Firestore routing rules: {e}. Fallback to local file.")
+            logger.warning(f"Failed to load Firestore routing rules: {e}. Fallback to local seeds.")
             self.cached_routing_rules = local_rules
+
+        # 3. Jurisdictions - DB is single source of truth
+        try:
+            jur_sample = list(self.jurisdictions_col.limit(1).stream())
+            if not jur_sample and local_jurs:
+                logger.info("Firestore 'jurisdictions' empty; seeding from jurisdictions.json...")
+                batch = self.db.batch()
+                for j in local_jurs:
+                    doc_ref = self.jurisdictions_col.document(j["id"])
+                    batch.set(doc_ref, j)
+                    self.cached_jurisdictions[j["id"]] = Jurisdiction(**j)
+                batch.commit()
+            else:
+                for doc in self.jurisdictions_col.limit(200).stream():
+                    j_data = doc.to_dict()
+                    self.cached_jurisdictions[j_data["id"]] = Jurisdiction(**j_data)
+        except Exception as e:
+            logger.warning(f"Failed to load Firestore jurisdictions: {e}. Fallback to local seeds.")
+            for j in local_jurs:
+                self.cached_jurisdictions[j["id"]] = Jurisdiction(**j)
+
+        # 4. Emergency Services - DB is single source of truth
+        try:
+            emg_sample = list(self.emergency_services_col.limit(1).stream())
+            if not emg_sample and local_emgs:
+                logger.info("Firestore 'emergency_services' empty; seeding from emergency_services.json...")
+                batch = self.db.batch()
+                for em in local_emgs:
+                    doc_ref = self.emergency_services_col.document(em["id"])
+                    batch.set(doc_ref, em)
+                    self.cached_emergency_services[em["id"]] = EmergencyService(**em)
+                batch.commit()
+            else:
+                for doc in self.emergency_services_col.limit(200).stream():
+                    em_data = doc.to_dict()
+                    self.cached_emergency_services[em_data["id"]] = EmergencyService(**em_data)
+        except Exception as e:
+            logger.warning(f"Failed to load Firestore emergency services: {e}. Fallback to local seeds.")
+            for em in local_emgs:
+                self.cached_emergency_services[em["id"]] = EmergencyService(**em)
+
+        # 5. Admin Profiles - DB is single source of truth
+        try:
+            admin_sample = list(self.admin_profiles_col.limit(1).stream())
+            if not admin_sample:
+                logger.info("Firestore 'admin_profiles' empty; bootstrapping default profiles...")
+                default_profiles = [
+                    {
+                        "id": "admin_platform_01",
+                        "name": "CivicSense Platform Administrator",
+                        "email": "admin@civicsense.gov.lk",
+                        "role": "platform_admin",
+                        "department_id": None,
+                        "department_name": "Ministry of Public Administration & Provincial Councils",
+                        "password": "admin",
+                    },
+                    {
+                        "id": "officer_rda_01",
+                        "name": "Eng. Sunil Wickramasinghe",
+                        "email": "rda.officer@rda.gov.lk",
+                        "role": "officer",
+                        "department_id": "rda",
+                        "department_name": "Road Development Authority (RDA)",
+                        "password": "rda",
+                    },
+                    {
+                        "id": "officer_cmc_01",
+                        "name": "Anura Senanayake (Chief Engineer)",
+                        "email": "cmc.officer@cmc.gov.lk",
+                        "role": "officer",
+                        "department_id": "cmc",
+                        "department_name": "Colombo Municipal Council (CMC)",
+                        "password": "cmc",
+                    },
+                    {
+                        "id": "officer_nwsdb_01",
+                        "name": "Priyantha Jayasuriya (Drainage OIC)",
+                        "email": "nwsdb.officer@waterboard.lk",
+                        "role": "officer",
+                        "department_id": "nwsdb",
+                        "department_name": "National Water Supply & Drainage Board (NWSDB)",
+                        "password": "nwsdb",
+                    },
+                    {
+                        "id": "officer_ceb_01",
+                        "name": "Kanchana Perera (Grid Control)",
+                        "email": "ceb.officer@ceb.lk",
+                        "role": "officer",
+                        "department_id": "ceb",
+                        "department_name": "Ceylon Electricity Board (CEB)",
+                        "password": "ceb",
+                    },
+                    {
+                        "id": "officer_triage_01",
+                        "name": "Dr. Nimal Fernando (National Triage Director)",
+                        "email": "triage.lead@civicsense.gov.lk",
+                        "role": "triage_lead",
+                        "department_id": None,
+                        "department_name": "National Public Incident Triage Centre",
+                        "password": "triage",
+                    },
+                ]
+                batch = self.db.batch()
+                for p in default_profiles:
+                    doc_ref = self.admin_profiles_col.document(p["email"])
+                    batch.set(doc_ref, p)
+                    self.cached_admin_profiles[p["email"]] = p
+                batch.commit()
+            else:
+                for doc in self.admin_profiles_col.limit(50).stream():
+                    p_data = doc.to_dict()
+                    self.cached_admin_profiles[p_data["email"]] = p_data
+        except Exception as e:
+            logger.warning(f"Failed to load Firestore admin profiles: {e}")
 
     # ----------------------------------------------------
     # Department & Rules Access
@@ -343,6 +493,184 @@ class FirestoreIncidentStore:
             del self.cached_departments[dept_id]
             return True
         return True
+
+    # ----------------------------------------------------
+    # Jurisdictions Management
+    # ----------------------------------------------------
+    def get_jurisdictions(self, level: Optional[str] = None, search: Optional[str] = None) -> List[Jurisdiction]:
+        if not self.cached_jurisdictions:
+            for doc in self.jurisdictions_col.limit(200).stream():
+                j = Jurisdiction(**doc.to_dict())
+                self.cached_jurisdictions[j.id] = j
+        results = list(self.cached_jurisdictions.values())
+        if level:
+            lvl_lower = level.strip().lower()
+            results = [j for j in results if j.level.lower() == lvl_lower]
+        if search:
+            s = search.strip().lower()
+            results = [
+                j for j in results
+                if s in j.name.lower()
+                or (j.name_si and s in j.name_si.lower())
+                or (j.name_ta and s in j.name_ta.lower())
+                or s in j.code.lower()
+                or (j.boundary_type and s in j.boundary_type.lower())
+            ]
+        return results
+
+    def get_jurisdiction_by_id(self, jur_id: str) -> Optional[Jurisdiction]:
+        if jur_id in self.cached_jurisdictions:
+            return self.cached_jurisdictions[jur_id]
+        doc = self.jurisdictions_col.document(jur_id).get()
+        if doc.exists:
+            j = Jurisdiction(**doc.to_dict())
+            self.cached_jurisdictions[jur_id] = j
+            return j
+        return None
+
+    def create_jurisdiction(self, jur_data: Dict[str, Any]) -> Jurisdiction:
+        if not jur_data.get("id"):
+            jur_data["id"] = f"jur_{uuid.uuid4().hex[:8]}"
+        now_str = datetime.now(timezone.utc).isoformat()
+        if not jur_data.get("created_at"):
+            jur_data["created_at"] = now_str
+        jur_data["updated_at"] = now_str
+        jur = Jurisdiction(**jur_data)
+        try:
+            self.jurisdictions_col.document(jur.id).set(jur.model_dump())
+        except Exception as e:
+            logger.error(f"Failed to save jurisdiction to Firestore: {e}")
+        self.cached_jurisdictions[jur.id] = jur
+        return jur
+
+    def update_jurisdiction(self, jur_id: str, update_data: Dict[str, Any]) -> Optional[Jurisdiction]:
+        jur = self.get_jurisdiction_by_id(jur_id)
+        if not jur:
+            return None
+        jur_dict = jur.model_dump()
+        jur_dict.update({k: v for k, v in update_data.items() if v is not None and k != "id"})
+        jur_dict["updated_at"] = datetime.now(timezone.utc).isoformat()
+        updated_jur = Jurisdiction(**jur_dict)
+        try:
+            self.jurisdictions_col.document(jur_id).set(updated_jur.model_dump())
+        except Exception as e:
+            logger.error(f"Failed to update jurisdiction in Firestore: {e}")
+        self.cached_jurisdictions[jur_id] = updated_jur
+        return updated_jur
+
+    def delete_jurisdiction(self, jur_id: str) -> bool:
+        try:
+            self.jurisdictions_col.document(jur_id).delete()
+        except Exception as e:
+            logger.warning(f"Failed to delete jurisdiction from Firestore: {e}")
+        if jur_id in self.cached_jurisdictions:
+            del self.cached_jurisdictions[jur_id]
+        return True
+
+    # ----------------------------------------------------
+    # Emergency Services Directory
+    # ----------------------------------------------------
+    def get_emergency_services(self, category: Optional[str] = None, search: Optional[str] = None) -> List[EmergencyService]:
+        if not self.cached_emergency_services:
+            for doc in self.emergency_services_col.limit(200).stream():
+                em = EmergencyService(**doc.to_dict())
+                self.cached_emergency_services[em.id] = em
+        results = list(self.cached_emergency_services.values())
+        if category and category.lower() != "all":
+            cat_lower = category.strip().lower()
+            results = [e for e in results if e.category.lower() == cat_lower]
+        if search:
+            s = search.strip().lower()
+            results = [
+                e for e in results
+                if s in e.name.lower()
+                or s in e.short_code
+                or any(s in alt for alt in e.alternative_numbers)
+                or (e.description and s in e.description.lower())
+            ]
+        results.sort(key=lambda x: x.priority_order)
+        return results
+
+    def get_emergency_service_by_id(self, service_id: str) -> Optional[EmergencyService]:
+        if service_id in self.cached_emergency_services:
+            return self.cached_emergency_services[service_id]
+        doc = self.emergency_services_col.document(service_id).get()
+        if doc.exists:
+            em = EmergencyService(**doc.to_dict())
+            self.cached_emergency_services[service_id] = em
+            return em
+        return None
+
+    def create_emergency_service(self, service_data: Dict[str, Any]) -> EmergencyService:
+        if not service_data.get("id"):
+            service_data["id"] = f"emg_{uuid.uuid4().hex[:8]}"
+        now_str = datetime.now(timezone.utc).isoformat()
+        if not service_data.get("created_at"):
+            service_data["created_at"] = now_str
+        service_data["updated_at"] = now_str
+        service = EmergencyService(**service_data)
+        try:
+            self.emergency_services_col.document(service.id).set(service.model_dump())
+        except Exception as e:
+            logger.error(f"Failed to save emergency service to Firestore: {e}")
+        self.cached_emergency_services[service.id] = service
+        return service
+
+    def update_emergency_service(self, service_id: str, update_data: Dict[str, Any]) -> Optional[EmergencyService]:
+        service = self.get_emergency_service_by_id(service_id)
+        if not service:
+            return None
+        service_dict = service.model_dump()
+        service_dict.update({k: v for k, v in update_data.items() if v is not None and k != "id"})
+        service_dict["updated_at"] = datetime.now(timezone.utc).isoformat()
+        updated_service = EmergencyService(**service_dict)
+        try:
+            self.emergency_services_col.document(service_id).set(updated_service.model_dump())
+        except Exception as e:
+            logger.error(f"Failed to update emergency service in Firestore: {e}")
+        self.cached_emergency_services[service_id] = updated_service
+        return updated_service
+
+    def delete_emergency_service(self, service_id: str) -> bool:
+        try:
+            self.emergency_services_col.document(service_id).delete()
+        except Exception as e:
+            logger.warning(f"Failed to delete emergency service from Firestore: {e}")
+        if service_id in self.cached_emergency_services:
+            del self.cached_emergency_services[service_id]
+        return True
+
+    # ----------------------------------------------------
+    # Admin Profiles
+    # ----------------------------------------------------
+    def get_admin_profiles(self) -> List[Dict[str, Any]]:
+        if not self.cached_admin_profiles:
+            for doc in self.admin_profiles_col.limit(50).stream():
+                p = doc.to_dict()
+                self.cached_admin_profiles[p["email"]] = p
+        return list(self.cached_admin_profiles.values())
+
+    def get_admin_profile_by_email(self, email: str) -> Optional[Dict[str, Any]]:
+        norm_email = email.strip().lower()
+        if norm_email in self.cached_admin_profiles:
+            return self.cached_admin_profiles[norm_email]
+        doc = self.admin_profiles_col.document(norm_email).get()
+        if doc.exists:
+            p = doc.to_dict()
+            self.cached_admin_profiles[norm_email] = p
+            return p
+        return None
+
+    def save_admin_profile(self, profile: Dict[str, Any]) -> Dict[str, Any]:
+        email = profile.get("email", "").strip().lower()
+        if email:
+            try:
+                self.admin_profiles_col.document(email).set(profile)
+            except Exception as e:
+                logger.error(f"Failed to save admin profile in Firestore: {e}")
+            self.cached_admin_profiles[email] = profile
+        return profile
+
 
     # ----------------------------------------------------
     # Incident Ledger
@@ -693,7 +1021,7 @@ class FirestoreIncidentStore:
 
         return self._run_transaction(_check)
 
-    def log_audit(self, action: str, user_id: str, details: Dict[str, Any]) -> None:
+    def log_audit(self, action: str, user_id: str, details: Dict[str, Any], actor_type: str = "admin", actor_name: Optional[str] = None, target_type: Optional[str] = None, target_id: Optional[str] = None) -> Dict[str, Any]:
         sanitized = {}
         for k, v in details.items():
             if any(term in k.lower() for term in ["token", "secret", "password", "key", "credential"]):
@@ -705,7 +1033,11 @@ class FirestoreIncidentStore:
         entry = {
             "id": entry_id,
             "action": action,
-            "user_id": user_id,
+            "actor_type": actor_type,
+            "actor_id": user_id,
+            "actor_name": actor_name,
+            "target_type": target_type,
+            "target_id": target_id,
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "details": sanitized,
         }
@@ -713,3 +1045,39 @@ class FirestoreIncidentStore:
             self.audit_col.document(entry_id).set(entry)
         except Exception as e:
             logger.error(f"Failed to persist audit log to Firestore: {e}")
+        return entry
+
+    def get_audit_logs(
+        self,
+        limit: int = 100,
+        action: Optional[str] = None,
+        actor_type: Optional[str] = None,
+        target_type: Optional[str] = None,
+        search: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        query = self.audit_col
+        if action:
+            query = query.where("action", "==", action.strip())
+        if actor_type:
+            query = query.where("actor_type", "==", actor_type.strip())
+        if target_type:
+            query = query.where("target_type", "==", target_type.strip())
+        try:
+            query = query.order_by("timestamp", direction=self._firestore.Query.DESCENDING)
+        except Exception:
+            pass
+        if limit > 0 and not search:
+            query = query.limit(limit)
+
+        results = [doc.to_dict() for doc in query.stream()]
+        if search:
+            s = search.strip().lower()
+            results = [
+                a for a in results
+                if s in a.get("action", "").lower()
+                or s in a.get("actor_id", "").lower()
+                or s in str(a.get("target_id", "")).lower()
+                or s in str(a.get("details", "")).lower()
+            ]
+        return results[:limit] if limit > 0 else results
+

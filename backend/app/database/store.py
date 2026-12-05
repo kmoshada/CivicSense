@@ -14,6 +14,9 @@ from app.models.schemas import (
     ApprovalStatusEnum,
     ComplaintUpdateRequest,
     ComplaintSubmissionRecord,
+    Jurisdiction,
+    EmergencyService,
+    AuditLog,
 )
 
 DATA_DIR = resolve_data_dir()
@@ -23,6 +26,9 @@ class IncidentStore:
     def __init__(self):
         self.departments: Dict[str, Department] = {}
         self.routing_rules: List[Dict[str, Any]] = []
+        self.jurisdictions: Dict[str, Jurisdiction] = {}
+        self.emergency_services: Dict[str, EmergencyService] = {}
+        self.admin_profiles: Dict[str, Dict[str, Any]] = {}
         self.incidents: List[IncidentReport] = []
         self.complaints: Dict[str, ComplaintRecord] = {}
         self.submissions: Dict[str, List[ComplaintSubmissionRecord]] = {}
@@ -35,6 +41,8 @@ class IncidentStore:
     def _load_seed_data(self):
         dept_file = os.path.join(DATA_DIR, "departments.json")
         rules_file = os.path.join(DATA_DIR, "routing_rules.json")
+        jur_file = os.path.join(DATA_DIR, "jurisdictions.json")
+        emg_file = os.path.join(DATA_DIR, "emergency_services.json")
 
         if os.path.exists(dept_file):
             try:
@@ -55,6 +63,98 @@ class IncidentStore:
                         self.routing_rules = rules_data.get("rules", [])
             except Exception as e:
                 print(f"[Store] Error loading routing rules: {e}")
+
+        if os.path.exists(jur_file):
+            try:
+                with open(jur_file, "r", encoding="utf-8") as f:
+                    jur_data = json.load(f)
+                    for j in jur_data:
+                        self.jurisdictions[j["id"]] = Jurisdiction(**j)
+            except Exception as e:
+                print(f"[Store] Error loading jurisdictions: {e}")
+
+        if os.path.exists(emg_file):
+            try:
+                with open(emg_file, "r", encoding="utf-8") as f:
+                    emg_data = json.load(f)
+                    for e in emg_data:
+                        self.emergency_services[e["id"]] = EmergencyService(**e)
+            except Exception as e:
+                print(f"[Store] Error loading emergency services: {e}")
+
+        # Default admin/officer accounts bootstrap
+        self.admin_profiles = {
+            "admin@civicsense.gov.lk": {
+                "id": "admin_platform_01",
+                "name": "CivicSense Platform Administrator",
+                "email": "admin@civicsense.gov.lk",
+                "role": "platform_admin",
+                "department_id": None,
+                "department_name": "Ministry of Public Administration & Provincial Councils",
+                "password": "admin",
+            },
+            "rda.officer@rda.gov.lk": {
+                "id": "officer_rda_01",
+                "name": "Eng. Sunil Wickramasinghe",
+                "email": "rda.officer@rda.gov.lk",
+                "role": "officer",
+                "department_id": "rda",
+                "department_name": "Road Development Authority (RDA)",
+                "password": "rda",
+            },
+            "cmc.officer@cmc.gov.lk": {
+                "id": "officer_cmc_01",
+                "name": "Anura Senanayake (Chief Engineer)",
+                "email": "cmc.officer@cmc.gov.lk",
+                "role": "officer",
+                "department_id": "cmc",
+                "department_name": "Colombo Municipal Council (CMC)",
+                "password": "cmc",
+            },
+            "nwsdb.officer@waterboard.lk": {
+                "id": "officer_nwsdb_01",
+                "name": "Priyantha Jayasuriya (Drainage OIC)",
+                "email": "nwsdb.officer@waterboard.lk",
+                "role": "officer",
+                "department_id": "nwsdb",
+                "department_name": "National Water Supply & Drainage Board (NWSDB)",
+                "password": "nwsdb",
+            },
+            "ceb.officer@ceb.lk": {
+                "id": "officer_ceb_01",
+                "name": "Kanchana Perera (Grid Control)",
+                "email": "ceb.officer@ceb.lk",
+                "role": "officer",
+                "department_id": "ceb",
+                "department_name": "Ceylon Electricity Board (CEB)",
+                "password": "ceb",
+            },
+            "triage.lead@civicsense.gov.lk": {
+                "id": "officer_triage_01",
+                "name": "Dr. Nimal Fernando (National Triage Director)",
+                "email": "triage.lead@civicsense.gov.lk",
+                "role": "triage_lead",
+                "department_id": None,
+                "department_name": "National Public Incident Triage Centre",
+                "password": "triage",
+            },
+        }
+
+    def _persist_jurisdictions(self):
+        jur_file = os.path.join(DATA_DIR, "jurisdictions.json")
+        try:
+            with open(jur_file, "w", encoding="utf-8") as f:
+                json.dump([j.model_dump() for j in self.jurisdictions.values()], f, indent=2, ensure_ascii=False)
+        except Exception as e:
+            print(f"[Store] Error persisting jurisdictions: {e}")
+
+    def _persist_emergency_services(self):
+        emg_file = os.path.join(DATA_DIR, "emergency_services.json")
+        try:
+            with open(emg_file, "w", encoding="utf-8") as f:
+                json.dump([e.model_dump() for e in self.emergency_services.values()], f, indent=2, ensure_ascii=False)
+        except Exception as e:
+            print(f"[Store] Error persisting emergency services: {e}")
 
     def _persist_departments(self):
         dept_file = os.path.join(DATA_DIR, "departments.json")
@@ -142,6 +242,131 @@ class IncidentStore:
             self._persist_departments()
             return True
         return False
+
+    # ----------------------------------------------------
+    # Jurisdictions Management
+    # ----------------------------------------------------
+    def get_jurisdictions(self, level: Optional[str] = None, search: Optional[str] = None) -> List[Jurisdiction]:
+        results = list(self.jurisdictions.values())
+        if level:
+            lvl_lower = level.strip().lower()
+            results = [j for j in results if j.level.lower() == lvl_lower]
+        if search:
+            s = search.strip().lower()
+            results = [
+                j for j in results
+                if s in j.name.lower()
+                or (j.name_si and s in j.name_si.lower())
+                or (j.name_ta and s in j.name_ta.lower())
+                or s in j.code.lower()
+                or (j.boundary_type and s in j.boundary_type.lower())
+            ]
+        return results
+
+    def get_jurisdiction_by_id(self, jur_id: str) -> Optional[Jurisdiction]:
+        return self.jurisdictions.get(jur_id)
+
+    def create_jurisdiction(self, jur_data: Dict[str, Any]) -> Jurisdiction:
+        if not jur_data.get("id"):
+            jur_data["id"] = f"jur_{uuid.uuid4().hex[:8]}"
+        now_str = datetime.now().isoformat()
+        if not jur_data.get("created_at"):
+            jur_data["created_at"] = now_str
+        jur_data["updated_at"] = now_str
+        jur = Jurisdiction(**jur_data)
+        self.jurisdictions[jur.id] = jur
+        self._persist_jurisdictions()
+        return jur
+
+    def update_jurisdiction(self, jur_id: str, update_data: Dict[str, Any]) -> Optional[Jurisdiction]:
+        jur = self.jurisdictions.get(jur_id)
+        if not jur:
+            return None
+        jur_dict = jur.model_dump()
+        jur_dict.update({k: v for k, v in update_data.items() if v is not None and k != "id"})
+        jur_dict["updated_at"] = datetime.now().isoformat()
+        updated_jur = Jurisdiction(**jur_dict)
+        self.jurisdictions[jur_id] = updated_jur
+        self._persist_jurisdictions()
+        return updated_jur
+
+    def delete_jurisdiction(self, jur_id: str) -> bool:
+        if jur_id in self.jurisdictions:
+            del self.jurisdictions[jur_id]
+            self._persist_jurisdictions()
+            return True
+        return False
+
+    # ----------------------------------------------------
+    # Emergency Services Directory
+    # ----------------------------------------------------
+    def get_emergency_services(self, category: Optional[str] = None, search: Optional[str] = None) -> List[EmergencyService]:
+        results = list(self.emergency_services.values())
+        if category and category.lower() != "all":
+            cat_lower = category.strip().lower()
+            results = [e for e in results if e.category.lower() == cat_lower]
+        if search:
+            s = search.strip().lower()
+            results = [
+                e for e in results
+                if s in e.name.lower()
+                or s in e.short_code
+                or any(s in alt for alt in e.alternative_numbers)
+                or (e.description and s in e.description.lower())
+            ]
+        # Sort by priority order
+        results.sort(key=lambda x: x.priority_order)
+        return results
+
+    def get_emergency_service_by_id(self, service_id: str) -> Optional[EmergencyService]:
+        return self.emergency_services.get(service_id)
+
+    def create_emergency_service(self, service_data: Dict[str, Any]) -> EmergencyService:
+        if not service_data.get("id"):
+            service_data["id"] = f"emg_{uuid.uuid4().hex[:8]}"
+        now_str = datetime.now().isoformat()
+        if not service_data.get("created_at"):
+            service_data["created_at"] = now_str
+        service_data["updated_at"] = now_str
+        service = EmergencyService(**service_data)
+        self.emergency_services[service.id] = service
+        self._persist_emergency_services()
+        return service
+
+    def update_emergency_service(self, service_id: str, update_data: Dict[str, Any]) -> Optional[EmergencyService]:
+        service = self.emergency_services.get(service_id)
+        if not service:
+            return None
+        service_dict = service.model_dump()
+        service_dict.update({k: v for k, v in update_data.items() if v is not None and k != "id"})
+        service_dict["updated_at"] = datetime.now().isoformat()
+        updated_service = EmergencyService(**service_dict)
+        self.emergency_services[service_id] = updated_service
+        self._persist_emergency_services()
+        return updated_service
+
+    def delete_emergency_service(self, service_id: str) -> bool:
+        if service_id in self.emergency_services:
+            del self.emergency_services[service_id]
+            self._persist_emergency_services()
+            return True
+        return False
+
+    # ----------------------------------------------------
+    # Admin Profiles
+    # ----------------------------------------------------
+    def get_admin_profiles(self) -> List[Dict[str, Any]]:
+        return list(self.admin_profiles.values())
+
+    def get_admin_profile_by_email(self, email: str) -> Optional[Dict[str, Any]]:
+        return self.admin_profiles.get(email.strip().lower())
+
+    def save_admin_profile(self, profile: Dict[str, Any]) -> Dict[str, Any]:
+        email = profile.get("email", "").strip().lower()
+        if email:
+            self.admin_profiles[email] = profile
+        return profile
+
 
     def get_incidents(
         self,
@@ -373,7 +598,7 @@ class IncidentStore:
         timestamps.append(now)
         return True
 
-    def log_audit(self, action: str, user_id: str, details: Dict[str, Any]) -> None:
+    def log_audit(self, action: str, user_id: str, details: Dict[str, Any], actor_type: str = "admin", actor_name: Optional[str] = None, target_type: Optional[str] = None, target_id: Optional[str] = None) -> Dict[str, Any]:
         sanitized = {}
         for k, v in details.items():
             if any(term in k.lower() for term in ["token", "secret", "password", "key", "credential"]):
@@ -384,11 +609,46 @@ class IncidentStore:
         entry = {
             "id": f"aud_{uuid.uuid4().hex[:10]}",
             "action": action,
-            "user_id": user_id,
+            "actor_type": actor_type,
+            "actor_id": user_id,
+            "actor_name": actor_name,
+            "target_type": target_type,
+            "target_id": target_id,
             "timestamp": datetime.now().isoformat(),
             "details": sanitized
         }
-        self.audit_logs.append(entry)
+        self.audit_logs.insert(0, entry)
+        return entry
+
+    def get_audit_logs(
+        self,
+        limit: int = 100,
+        action: Optional[str] = None,
+        actor_type: Optional[str] = None,
+        target_type: Optional[str] = None,
+        search: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        results = self.audit_logs
+        if action:
+            act_lower = action.strip().lower()
+            results = [a for a in results if a.get("action", "").lower() == act_lower]
+        if actor_type:
+            at_lower = actor_type.strip().lower()
+            results = [a for a in results if a.get("actor_type", "").lower() == at_lower]
+        if target_type:
+            tt_lower = target_type.strip().lower()
+            results = [a for a in results if a.get("target_type", "").lower() == tt_lower]
+        if search:
+            s = search.strip().lower()
+            results = [
+                a for a in results
+                if s in a.get("action", "").lower()
+                or s in a.get("actor_id", "").lower()
+                or s in str(a.get("target_id", "")).lower()
+                or s in str(a.get("details", "")).lower()
+            ]
+        return results[:limit] if limit > 0 else results
+
 
 
 InMemoryIncidentStore = IncidentStore

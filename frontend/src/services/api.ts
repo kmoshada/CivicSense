@@ -187,6 +187,39 @@ export interface IncidentReportCreate {
   citizen_email?: string;
 }
 
+export interface EmergencyService {
+  id: string;
+  name: string;
+  name_si?: string;
+  name_ta?: string;
+  short_code: string;
+  alternate_numbers?: string[];
+  category: 'police' | 'medical' | 'disaster' | 'fire' | 'utilities' | 'child_women_protection' | 'general';
+  operator: string;
+  jurisdiction_scope: string;
+  is_toll_free: boolean;
+  available_24_7: boolean;
+  priority: number;
+  description?: string;
+  verified: boolean;
+}
+
+export interface Jurisdiction {
+  id: string;
+  code: string;
+  name: string;
+  name_si?: string;
+  name_ta?: string;
+  level: 'national' | 'province' | 'district' | 'local_authority' | 'divisional_secretariat';
+  parent_id?: string;
+  province?: string;
+  district?: string;
+  statutory_authority_id?: string;
+  council_type?: string;
+  active: boolean;
+  notes?: string;
+}
+
 export interface ComplaintGenerateRequest {
   incident_type: string;
   location: string;
@@ -579,6 +612,18 @@ export const CivicApi = {
 
   getAnalyticsSummary: async (): Promise<AnalyticsSummary> => {
     const res = await apiClient.get<AnalyticsSummary>('/analytics/summary');
+    return res.data;
+  },
+
+  getEmergencyServices: async (category?: string): Promise<EmergencyService[]> => {
+    const res = await apiClient.get<EmergencyService[]>('/v1/emergency-services', {
+      params: category && category !== 'all' ? { category } : undefined,
+    });
+    return res.data;
+  },
+
+  getJurisdictions: async (params: { level?: string; province?: string; district?: string } = {}): Promise<Jurisdiction[]> => {
+    const res = await apiClient.get<Jurisdiction[]>('/v1/jurisdictions', { params });
     return res.data;
   },
 };

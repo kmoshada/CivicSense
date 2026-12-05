@@ -472,5 +472,213 @@ class OfficerLoginResponse(BaseModel):
     officer: OfficerProfile
 
 
+# ==========================================
+# Phase 6: Jurisdictions, Emergency & Audit Models
+# ==========================================
+
+class Jurisdiction(BaseModel):
+    id: str
+    name: str
+    name_si: Optional[str] = ""
+    name_ta: Optional[str] = ""
+    level: str = "local_council"  # national | province | district | local_council | divisional_secretariat
+    parent_id: Optional[str] = None
+    code: str
+    boundary_type: Optional[str] = ""  # national | province | district | municipal_council | urban_council | pradeshiya_sabha
+    assigned_departments: List[str] = Field(default_factory=list)
+    contact_email: Optional[str] = None
+    contact_phone: Optional[str] = None
+    is_active: bool = True
+    created_at: Optional[str] = None
+    updated_at: Optional[str] = None
+
+
+class JurisdictionCreate(BaseModel):
+    id: Optional[str] = None
+    name: str
+    name_si: Optional[str] = ""
+    name_ta: Optional[str] = ""
+    level: str = "local_council"
+    parent_id: Optional[str] = None
+    code: str
+    boundary_type: Optional[str] = ""
+    assigned_departments: List[str] = Field(default_factory=list)
+    contact_email: Optional[str] = None
+    contact_phone: Optional[str] = None
+    is_active: bool = True
+
+
+class JurisdictionUpdate(BaseModel):
+    name: Optional[str] = None
+    name_si: Optional[str] = None
+    name_ta: Optional[str] = None
+    level: Optional[str] = None
+    parent_id: Optional[str] = None
+    code: Optional[str] = None
+    boundary_type: Optional[str] = None
+    assigned_departments: Optional[List[str]] = None
+    contact_email: Optional[str] = None
+    contact_phone: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+class EmergencyCategoryEnum(str, Enum):
+    POLICE = "police"
+    MEDICAL = "medical"
+    DISASTER = "disaster"
+    FIRE = "fire"
+    UTILITIES = "utilities"
+    CHILD_PROTECTION = "child_protection"
+    ROADS = "roads"
+    TRAFFIC = "traffic"
+    OTHER = "other"
+
+
+class EmergencyService(BaseModel):
+    id: str
+    name: str
+    name_si: Optional[str] = ""
+    name_ta: Optional[str] = ""
+    short_code: str
+    alternative_numbers: List[str] = Field(default_factory=list)
+    category: str = "utilities"
+    managing_department_id: Optional[str] = None
+    description: Optional[str] = ""
+    operating_hours: str = "24/7"
+    toll_free: bool = True
+    is_active: bool = True
+    priority_order: int = 100
+    created_at: Optional[str] = None
+    updated_at: Optional[str] = None
+
+
+class EmergencyServiceCreate(BaseModel):
+    id: Optional[str] = None
+    name: str
+    name_si: Optional[str] = ""
+    name_ta: Optional[str] = ""
+    short_code: str
+    alternative_numbers: List[str] = Field(default_factory=list)
+    category: str = "utilities"
+    managing_department_id: Optional[str] = None
+    description: Optional[str] = ""
+    operating_hours: str = "24/7"
+    toll_free: bool = True
+    is_active: bool = True
+    priority_order: int = 100
+
+
+class EmergencyServiceUpdate(BaseModel):
+    name: Optional[str] = None
+    name_si: Optional[str] = None
+    name_ta: Optional[str] = None
+    short_code: Optional[str] = None
+    alternative_numbers: Optional[List[str]] = None
+    category: Optional[str] = None
+    managing_department_id: Optional[str] = None
+    description: Optional[str] = None
+    operating_hours: Optional[str] = None
+    toll_free: Optional[bool] = None
+    is_active: Optional[bool] = None
+    priority_order: Optional[int] = None
+
+
+class AuditLog(BaseModel):
+    id: str
+    action: str
+    actor_type: str = "admin"  # citizen | officer | admin | system
+    actor_id: str
+    actor_name: Optional[str] = None
+    target_type: Optional[str] = None  # incident | complaint | department | routing_rule | jurisdiction | emergency_service
+    target_id: Optional[str] = None
+    details: Dict[str, Any] = Field(default_factory=dict)
+    timestamp: str
+
+
+class AuditLogCreate(BaseModel):
+    action: str
+    actor_type: str = "admin"
+    actor_id: str
+    actor_name: Optional[str] = None
+    target_type: Optional[str] = None
+    target_id: Optional[str] = None
+    details: Dict[str, Any] = Field(default_factory=dict)
+
+
+class DepartmentCreate(BaseModel):
+    id: str
+    name: str
+    name_si: Optional[str] = ""
+    name_ta: Optional[str] = ""
+    description: Optional[str] = ""
+    official_email: Optional[str] = ""
+    official_phone: Optional[str] = ""
+    official_website: Optional[str] = None
+    category: Optional[str] = ""
+    ministry: Optional[str] = ""
+    contact_email: Optional[str] = ""
+    escalation_email: Optional[str] = None
+    hotline: Optional[str] = ""
+    phone: Optional[str] = ""
+    website: Optional[str] = None
+    jurisdiction: str
+    supported_incident_categories: List[str] = Field(default_factory=list)
+    verification_status: str = "verified"
+    source_url: Optional[str] = None
+    response_sla_hours: int = 48
+    active_cases: int = 0
+
+
+class DepartmentUpdate(BaseModel):
+    name: Optional[str] = None
+    name_si: Optional[str] = None
+    name_ta: Optional[str] = None
+    description: Optional[str] = None
+    official_email: Optional[str] = None
+    official_phone: Optional[str] = None
+    official_website: Optional[str] = None
+    category: Optional[str] = None
+    ministry: Optional[str] = None
+    contact_email: Optional[str] = None
+    escalation_email: Optional[str] = None
+    hotline: Optional[str] = None
+    phone: Optional[str] = None
+    website: Optional[str] = None
+    jurisdiction: Optional[str] = None
+    supported_incident_categories: Optional[List[str]] = None
+    verification_status: Optional[str] = None
+    source_url: Optional[str] = None
+    response_sla_hours: Optional[int] = None
+    active_cases: Optional[int] = None
+
+
+class RoutingRuleCreate(BaseModel):
+    id: Optional[str] = None
+    incident_category: str
+    jurisdiction_type: str
+    jurisdiction_identifier: str
+    department_id: str
+    priority: int = 50
+    verification_status: str = "verified"
+    source_url: Optional[str] = None
+    statutory_act: Optional[str] = None
+    description: Optional[str] = None
+    match_patterns: List[str] = Field(default_factory=list)
+
+
+class RoutingRuleUpdate(BaseModel):
+    incident_category: Optional[str] = None
+    jurisdiction_type: Optional[str] = None
+    jurisdiction_identifier: Optional[str] = None
+    department_id: Optional[str] = None
+    priority: Optional[int] = None
+    verification_status: Optional[str] = None
+    source_url: Optional[str] = None
+    statutory_act: Optional[str] = None
+    description: Optional[str] = None
+    match_patterns: Optional[List[str]] = None
+
+
+
 
 

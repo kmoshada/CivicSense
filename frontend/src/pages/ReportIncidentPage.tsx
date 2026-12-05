@@ -40,6 +40,7 @@ import {
   formatApiError
 } from '../services/api';
 import { useToast } from '../contexts/ToastContext';
+import { useAuth } from '../contexts/AuthContext';
 import { ImageAnalysisCard } from '../components/ImageAnalysisCard';
 import { LocationPicker } from '../components/LocationPicker';
 import { DepartmentRecommendationCard } from '../components/DepartmentRecommendationCard';
@@ -80,6 +81,7 @@ const toUiCategory = (catCode: string): string => {
 };
 
 export const ReportIncidentPage: React.FC = () => {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -382,9 +384,9 @@ export const ReportIncidentPage: React.FC = () => {
           dept?.official_email ||
           dept?.contact_email ||
           'triage@gov.lk',
-        citizen_name: 'Concerned Citizen',
-        citizen_phone: '+94 77 123 4567',
-        citizen_email: 'citizen@example.lk',
+        citizen_name: user?.displayName || user?.email?.split('@')[0] || 'Verified Citizen',
+        citizen_phone: user?.phoneNumber || '+94 77 123 4567',
+        citizen_email: user?.email || 'citizen@civicsense.lk',
       });
 
       setHandoffRef(record.reference_id);

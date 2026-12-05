@@ -16,7 +16,11 @@ from app.models.schemas import (
     ComplaintSubmissionRecord, SendComplaintRequest, SendComplaintResponse,
     GmailConnectionStatusResponse, GmailConnectResponse, EmailPreviewResponse,
     AdminLoginRequest, AdminOfficerProfile, AdminLoginResponse,
-    OfficerLoginRequest, OfficerProfile, OfficerLoginResponse
+    OfficerLoginRequest, OfficerProfile, OfficerLoginResponse,
+    Jurisdiction, JurisdictionCreate, JurisdictionUpdate,
+    EmergencyService, EmergencyServiceCreate, EmergencyServiceUpdate,
+    AuditLog, DepartmentCreate, DepartmentUpdate,
+    RoutingRuleCreate, RoutingRuleUpdate
 )
 from app.api.auth import resolve_user_id
 from app.database.store import store
@@ -64,14 +68,14 @@ def get_health():
         incidents_count=store.get_incidents_count()
     )
 
-@api_router.get("/departments", response_model=List[Department])
 @api_router.get("/v1/departments", response_model=List[Department])
+@api_router.get("/departments", response_model=List[Department], include_in_schema=False)
 def list_departments():
     """List all registered public departments and their statutory jurisdictions."""
     return store.get_departments()
 
-@api_router.get("/departments/{dept_id}", response_model=Department)
 @api_router.get("/v1/departments/{dept_id}", response_model=Department)
+@api_router.get("/departments/{dept_id}", response_model=Department, include_in_schema=False)
 def get_department(dept_id: str):
     """Retrieve details for a specific department."""
     dept = store.get_department_by_id(dept_id)
@@ -79,42 +83,86 @@ def get_department(dept_id: str):
         raise HTTPException(status_code=404, detail="Department not found")
     return dept
 
-@api_router.post("/departments", response_model=Department)
 @api_router.post("/v1/departments", response_model=Department)
-def create_department(dept: Department):
+@api_router.post("/departments", response_model=Department, include_in_schema=False)
+def create_department(
+    dept: Department,
+    authorization: Optional[str] = Header(None, alias="Authorization"),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
     """Register a new statutory authority/department."""
     if store.get_department_by_id(dept.id):
         raise HTTPException(status_code=400, detail=f"Department with ID '{dept.id}' already exists")
-    return store.create_department(dept)
+    created = store.create_department(dept)
+    admin = _verify_admin_token(authorization or x_admin_token)
+    store.log_audit(
+        action="department_created",
+        user_id=admin.email if admin else "system",
+        details={"department_id": dept.id, "name": dept.name},
+        actor_type=admin.role if admin else "admin",
+        actor_name=admin.name if admin else "Admin",
+        target_type="department",
+        target_id=dept.id,
+    )
+    return created
 
-@api_router.put("/departments/{dept_id}", response_model=Department)
-@api_router.patch("/departments/{dept_id}", response_model=Department)
 @api_router.put("/v1/departments/{dept_id}", response_model=Department)
 @api_router.patch("/v1/departments/{dept_id}", response_model=Department)
-def update_department(dept_id: str, updates: Dict[str, Any]):
+@api_router.put("/departments/{dept_id}", response_model=Department, include_in_schema=False)
+@api_router.patch("/departments/{dept_id}", response_model=Department, include_in_schema=False)
+def update_department(
+    dept_id: str,
+    updates: Dict[str, Any],
+    authorization: Optional[str] = Header(None, alias="Authorization"),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
     """Update an existing department's details or mandate."""
     updated = store.update_department(dept_id, updates)
     if not updated:
         raise HTTPException(status_code=404, detail="Department not found")
+    admin = _verify_admin_token(authorization or x_admin_token)
+    store.log_audit(
+        action="department_updated",
+        user_id=admin.email if admin else "system",
+        details={"department_id": dept_id, "updated_fields": list(updates.keys())},
+        actor_type=admin.role if admin else "admin",
+        actor_name=admin.name if admin else "Admin",
+        target_type="department",
+        target_id=dept_id,
+    )
     return updated
 
-@api_router.delete("/departments/{dept_id}")
 @api_router.delete("/v1/departments/{dept_id}")
-def delete_department(dept_id: str):
+@api_router.delete("/departments/{dept_id}", include_in_schema=False)
+def delete_department(
+    dept_id: str,
+    authorization: Optional[str] = Header(None, alias="Authorization"),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
     """Delete a department from the registry."""
     success = store.delete_department(dept_id)
     if not success:
         raise HTTPException(status_code=404, detail="Department not found")
+    admin = _verify_admin_token(authorization or x_admin_token)
+    store.log_audit(
+        action="department_deleted",
+        user_id=admin.email if admin else "system",
+        details={"department_id": dept_id},
+        actor_type=admin.role if admin else "admin",
+        actor_name=admin.name if admin else "Admin",
+        target_type="department",
+        target_id=dept_id,
+    )
     return {"success": True, "message": f"Department '{dept_id}' deleted successfully"}
 
-@api_router.get("/routing-rules", response_model=List[Dict[str, Any]])
 @api_router.get("/v1/routing-rules", response_model=List[Dict[str, Any]])
+@api_router.get("/routing-rules", response_model=List[Dict[str, Any]], include_in_schema=False)
 def list_routing_rules():
     """Retrieve all statutory routing rules and legislative acts."""
     return store.get_routing_rules()
 
-@api_router.get("/routing-rules/{rule_id}", response_model=Dict[str, Any])
 @api_router.get("/v1/routing-rules/{rule_id}", response_model=Dict[str, Any])
+@api_router.get("/routing-rules/{rule_id}", response_model=Dict[str, Any], include_in_schema=False)
 def get_routing_rule(rule_id: str):
     """Retrieve details for a specific routing rule."""
     rule = store.get_routing_rule_by_id(rule_id)
@@ -122,31 +170,267 @@ def get_routing_rule(rule_id: str):
         raise HTTPException(status_code=404, detail="Routing rule not found")
     return rule
 
-@api_router.post("/routing-rules", response_model=Dict[str, Any])
 @api_router.post("/v1/routing-rules", response_model=Dict[str, Any])
-def create_routing_rule(rule: Dict[str, Any]):
+@api_router.post("/routing-rules", response_model=Dict[str, Any], include_in_schema=False)
+def create_routing_rule(
+    rule: Dict[str, Any],
+    authorization: Optional[str] = Header(None, alias="Authorization"),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
     """Create a new statutory routing rule."""
-    return store.create_routing_rule(rule)
+    created = store.create_routing_rule(rule)
+    admin = _verify_admin_token(authorization or x_admin_token)
+    store.log_audit(
+        action="rule_created",
+        user_id=admin.email if admin else "system",
+        details={"rule_id": created.get("id"), "category": created.get("incident_category")},
+        actor_type=admin.role if admin else "admin",
+        actor_name=admin.name if admin else "Admin",
+        target_type="routing_rule",
+        target_id=created.get("id"),
+    )
+    return created
 
-@api_router.put("/routing-rules/{rule_id}", response_model=Dict[str, Any])
-@api_router.patch("/routing-rules/{rule_id}", response_model=Dict[str, Any])
 @api_router.put("/v1/routing-rules/{rule_id}", response_model=Dict[str, Any])
 @api_router.patch("/v1/routing-rules/{rule_id}", response_model=Dict[str, Any])
-def update_routing_rule(rule_id: str, updates: Dict[str, Any]):
+@api_router.put("/routing-rules/{rule_id}", response_model=Dict[str, Any], include_in_schema=False)
+@api_router.patch("/routing-rules/{rule_id}", response_model=Dict[str, Any], include_in_schema=False)
+def update_routing_rule(
+    rule_id: str,
+    updates: Dict[str, Any],
+    authorization: Optional[str] = Header(None, alias="Authorization"),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
     """Update an existing statutory routing rule."""
     updated = store.update_routing_rule(rule_id, updates)
     if not updated:
         raise HTTPException(status_code=404, detail="Routing rule not found")
+    admin = _verify_admin_token(authorization or x_admin_token)
+    store.log_audit(
+        action="rule_updated",
+        user_id=admin.email if admin else "system",
+        details={"rule_id": rule_id, "updated_fields": list(updates.keys())},
+        actor_type=admin.role if admin else "admin",
+        actor_name=admin.name if admin else "Admin",
+        target_type="routing_rule",
+        target_id=rule_id,
+    )
     return updated
 
-@api_router.delete("/routing-rules/{rule_id}")
 @api_router.delete("/v1/routing-rules/{rule_id}")
-def delete_routing_rule(rule_id: str):
+@api_router.delete("/routing-rules/{rule_id}", include_in_schema=False)
+def delete_routing_rule(
+    rule_id: str,
+    authorization: Optional[str] = Header(None, alias="Authorization"),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
     """Delete a statutory routing rule."""
     success = store.delete_routing_rule(rule_id)
     if not success:
         raise HTTPException(status_code=404, detail="Routing rule not found")
+    admin = _verify_admin_token(authorization or x_admin_token)
+    store.log_audit(
+        action="rule_deleted",
+        user_id=admin.email if admin else "system",
+        details={"rule_id": rule_id},
+        actor_type=admin.role if admin else "admin",
+        actor_name=admin.name if admin else "Admin",
+        target_type="routing_rule",
+        target_id=rule_id,
+    )
     return {"success": True, "message": f"Routing rule '{rule_id}' deleted successfully"}
+
+
+# ==========================================
+# Phase 6: Jurisdictions & Emergency APIs
+# ==========================================
+
+@api_router.get("/v1/jurisdictions", response_model=List[Jurisdiction])
+@api_router.get("/jurisdictions", response_model=List[Jurisdiction], include_in_schema=False)
+def list_jurisdictions(
+    level: Optional[str] = Query(None, description="Filter by level: national, province, district, local_council"),
+    search: Optional[str] = Query(None, description="Search term for jurisdiction name or code"),
+):
+    """List territorial jurisdictions and administrative boundaries."""
+    return store.get_jurisdictions(level=level, search=search)
+
+@api_router.get("/v1/jurisdictions/{jur_id}", response_model=Jurisdiction)
+def get_jurisdiction(jur_id: str):
+    """Retrieve details for a specific territorial jurisdiction."""
+    jur = store.get_jurisdiction_by_id(jur_id)
+    if not jur:
+        raise HTTPException(status_code=404, detail="Jurisdiction not found")
+    return jur
+
+@api_router.post("/v1/jurisdictions", response_model=Jurisdiction)
+def create_jurisdiction(
+    data: JurisdictionCreate,
+    authorization: Optional[str] = Header(None, alias="Authorization"),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    """Register a new territorial jurisdiction (Admin action)."""
+    admin = _verify_admin_token(authorization or x_admin_token)
+    created = store.create_jurisdiction(data.model_dump())
+    store.log_audit(
+        action="jurisdiction_created",
+        user_id=admin.email if admin else "system",
+        details={"id": created.id, "name": created.name, "level": created.level},
+        actor_type=admin.role if admin else "admin",
+        actor_name=admin.name if admin else "Admin",
+        target_type="jurisdiction",
+        target_id=created.id,
+    )
+    return created
+
+@api_router.put("/v1/jurisdictions/{jur_id}", response_model=Jurisdiction)
+def update_jurisdiction(
+    jur_id: str,
+    data: JurisdictionUpdate,
+    authorization: Optional[str] = Header(None, alias="Authorization"),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    """Update an existing territorial jurisdiction (Admin action)."""
+    admin = _verify_admin_token(authorization or x_admin_token)
+    updated = store.update_jurisdiction(jur_id, data.model_dump(exclude_unset=True))
+    if not updated:
+        raise HTTPException(status_code=404, detail="Jurisdiction not found")
+    store.log_audit(
+        action="jurisdiction_updated",
+        user_id=admin.email if admin else "system",
+        details={"id": jur_id, "updated_fields": list(data.model_dump(exclude_unset=True).keys())},
+        actor_type=admin.role if admin else "admin",
+        actor_name=admin.name if admin else "Admin",
+        target_type="jurisdiction",
+        target_id=jur_id,
+    )
+    return updated
+
+@api_router.delete("/v1/jurisdictions/{jur_id}")
+def delete_jurisdiction(
+    jur_id: str,
+    authorization: Optional[str] = Header(None, alias="Authorization"),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    """Delete a territorial jurisdiction (Admin action)."""
+    admin = _verify_admin_token(authorization or x_admin_token)
+    success = store.delete_jurisdiction(jur_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Jurisdiction not found")
+    store.log_audit(
+        action="jurisdiction_deleted",
+        user_id=admin.email if admin else "system",
+        details={"id": jur_id},
+        actor_type=admin.role if admin else "admin",
+        actor_name=admin.name if admin else "Admin",
+        target_type="jurisdiction",
+        target_id=jur_id,
+    )
+    return {"success": True, "message": f"Jurisdiction '{jur_id}' deleted successfully"}
+
+
+@api_router.get("/v1/emergency-services", response_model=List[EmergencyService])
+@api_router.get("/emergency-services", response_model=List[EmergencyService], include_in_schema=False)
+def list_emergency_services(
+    category: Optional[str] = Query(None, description="Filter by category: police, medical, disaster, fire, utilities, roads"),
+    search: Optional[str] = Query(None, description="Search term for service name or short code"),
+):
+    """List national emergency hotlines and crisis dispatch units."""
+    return store.get_emergency_services(category=category, search=search)
+
+@api_router.get("/v1/emergency-services/{service_id}", response_model=EmergencyService)
+def get_emergency_service(service_id: str):
+    """Retrieve details for a specific emergency service."""
+    srv = store.get_emergency_service_by_id(service_id)
+    if not srv:
+        raise HTTPException(status_code=404, detail="Emergency service not found")
+    return srv
+
+@api_router.post("/v1/emergency-services", response_model=EmergencyService)
+def create_emergency_service(
+    data: EmergencyServiceCreate,
+    authorization: Optional[str] = Header(None, alias="Authorization"),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    """Register a new national emergency hotline (Admin action)."""
+    admin = _verify_admin_token(authorization or x_admin_token)
+    created = store.create_emergency_service(data.model_dump())
+    store.log_audit(
+        action="emergency_service_created",
+        user_id=admin.email if admin else "system",
+        details={"id": created.id, "short_code": created.short_code, "name": created.name},
+        actor_type=admin.role if admin else "admin",
+        actor_name=admin.name if admin else "Admin",
+        target_type="emergency_service",
+        target_id=created.id,
+    )
+    return created
+
+@api_router.put("/v1/emergency-services/{service_id}", response_model=EmergencyService)
+def update_emergency_service(
+    service_id: str,
+    data: EmergencyServiceUpdate,
+    authorization: Optional[str] = Header(None, alias="Authorization"),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    """Update an existing emergency hotline (Admin action)."""
+    admin = _verify_admin_token(authorization or x_admin_token)
+    updated = store.update_emergency_service(service_id, data.model_dump(exclude_unset=True))
+    if not updated:
+        raise HTTPException(status_code=404, detail="Emergency service not found")
+    store.log_audit(
+        action="emergency_service_updated",
+        user_id=admin.email if admin else "system",
+        details={"id": service_id, "updated_fields": list(data.model_dump(exclude_unset=True).keys())},
+        actor_type=admin.role if admin else "admin",
+        actor_name=admin.name if admin else "Admin",
+        target_type="emergency_service",
+        target_id=service_id,
+    )
+    return updated
+
+@api_router.delete("/v1/emergency-services/{service_id}")
+def delete_emergency_service(
+    service_id: str,
+    authorization: Optional[str] = Header(None, alias="Authorization"),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    """Delete an emergency hotline (Admin action)."""
+    admin = _verify_admin_token(authorization or x_admin_token)
+    success = store.delete_emergency_service(service_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Emergency service not found")
+    store.log_audit(
+        action="emergency_service_deleted",
+        user_id=admin.email if admin else "system",
+        details={"id": service_id},
+        actor_type=admin.role if admin else "admin",
+        actor_name=admin.name if admin else "Admin",
+        target_type="emergency_service",
+        target_id=service_id,
+    )
+    return {"success": True, "message": f"Emergency service '{service_id}' deleted successfully"}
+
+
+@api_router.get("/v1/audit-logs", response_model=List[Dict[str, Any]])
+@api_router.get("/v1/admin/audit-logs", response_model=List[Dict[str, Any]], include_in_schema=False)
+def list_audit_logs(
+    limit: int = Query(100, ge=1, le=500),
+    action: Optional[str] = Query(None),
+    actor_type: Optional[str] = Query(None),
+    target_type: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
+    authorization: Optional[str] = Header(None, alias="Authorization"),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    """Fetch system audit trail of administrative modifications and statutory dispatches."""
+    return store.get_audit_logs(
+        limit=limit,
+        action=action,
+        actor_type=actor_type,
+        target_type=target_type,
+        search=search,
+    )
+
 
 @api_router.post("/evaluate-routing", response_model=AuthorityRoutingResult)
 def evaluate_routing(
@@ -358,18 +642,19 @@ def _verify_admin_token(token_str: Optional[str]) -> Optional[AdminOfficerProfil
     try:
         data = json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
         email = data.get("email")
-        if email and email in ADMIN_PROFILES:
-            p = ADMIN_PROFILES[email]
-            role = p.get("role", "officer")
-            return AdminOfficerProfile(
-                id=p["id"],
-                name=p["name"],
-                email=p["email"],
-                role=role,
-                department_id=p.get("department_id"),
-                department_name=p.get("department_name"),
-                permissions=ROLE_PERMISSIONS.get(role, [])
-            )
+        if email:
+            p = store.get_admin_profile_by_email(email) or ADMIN_PROFILES.get(email)
+            if p:
+                role = p.get("role", "officer")
+                return AdminOfficerProfile(
+                    id=p["id"],
+                    name=p["name"],
+                    email=p["email"],
+                    role=role,
+                    department_id=p.get("department_id"),
+                    department_name=p.get("department_name"),
+                    permissions=ROLE_PERMISSIONS.get(role, [])
+                )
         # Default fallback
         return AdminOfficerProfile(
             id=data.get("id", "admin_platform_01"),
@@ -385,11 +670,11 @@ def _verify_admin_token(token_str: Optional[str]) -> Optional[AdminOfficerProfil
 
 
 @api_router.post("/v1/admin/login", response_model=AdminLoginResponse)
-@api_router.post("/admin/login", response_model=AdminLoginResponse)
+@api_router.post("/admin/login", response_model=AdminLoginResponse, include_in_schema=False)
 def admin_login(req: AdminLoginRequest):
     """Authenticate Platform Administrator (Port 5174)."""
     email_clean = req.email.strip().lower()
-    profile = ADMIN_PROFILES.get(email_clean)
+    profile = store.get_admin_profile_by_email(email_clean) or ADMIN_PROFILES.get(email_clean)
 
     global_admin_pwd = os.getenv("ADMIN_PASSWORD", "admin123")
     authenticated = False
@@ -428,11 +713,18 @@ def admin_login(req: AdminLoginRequest):
         permissions=ROLE_PERMISSIONS.get(role, [])
     )
     token = _generate_admin_token(officer.email, officer.id, prefix="cs_adm_")
+    store.log_audit(
+        action="admin_login",
+        user_id=officer.email,
+        details={"name": officer.name, "role": officer.role},
+        actor_type="admin",
+        actor_name=officer.name,
+    )
     return AdminLoginResponse(success=True, token=token, officer=officer)
 
 
 @api_router.get("/v1/admin/verify", response_model=AdminOfficerProfile)
-@api_router.get("/admin/verify", response_model=AdminOfficerProfile)
+@api_router.get("/admin/verify", response_model=AdminOfficerProfile, include_in_schema=False)
 def verify_admin_session(
     authorization: Optional[str] = Header(None, alias="Authorization"),
     x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
@@ -449,11 +741,11 @@ def verify_admin_session(
 
 
 @api_router.post("/v1/officer/login", response_model=OfficerLoginResponse)
-@api_router.post("/officer/login", response_model=OfficerLoginResponse)
+@api_router.post("/officer/login", response_model=OfficerLoginResponse, include_in_schema=False)
 def officer_login(req: OfficerLoginRequest):
     """Authenticate statutory public authority officer (Main Frontend Port 5173)."""
     email_clean = req.email.strip().lower()
-    profile = ADMIN_PROFILES.get(email_clean)
+    profile = store.get_admin_profile_by_email(email_clean) or ADMIN_PROFILES.get(email_clean)
 
     global_admin_pwd = os.getenv("ADMIN_PASSWORD", "admin123")
     authenticated = False
@@ -492,11 +784,18 @@ def officer_login(req: OfficerLoginRequest):
         permissions=ROLE_PERMISSIONS.get(role, [])
     )
     token = _generate_admin_token(officer.email, officer.id, prefix="cs_off_")
+    store.log_audit(
+        action="officer_login",
+        user_id=officer.email,
+        details={"name": officer.name, "role": officer.role, "department": officer.department_name},
+        actor_type="officer",
+        actor_name=officer.name,
+    )
     return OfficerLoginResponse(success=True, token=token, officer=officer)
 
 
 @api_router.get("/v1/officer/verify", response_model=OfficerProfile)
-@api_router.get("/officer/verify", response_model=OfficerProfile)
+@api_router.get("/officer/verify", response_model=OfficerProfile, include_in_schema=False)
 def verify_officer_session(
     authorization: Optional[str] = Header(None, alias="Authorization"),
     x_officer_token: Optional[str] = Header(None, alias="X-Officer-Token"),
@@ -521,8 +820,9 @@ def verify_officer_session(
 
 
 
-@api_router.get("/incidents", response_model=List[IncidentReport])
+@api_router.get("/v1/incidents", response_model=List[IncidentReport])
 @api_router.get("/v1/admin/incidents", response_model=List[IncidentReport])
+@api_router.get("/incidents", response_model=List[IncidentReport], include_in_schema=False)
 def list_incidents(
     limit: int = Query(100, ge=1, le=500),
     department_id: Optional[str] = Query(None),
@@ -540,7 +840,33 @@ def list_incidents(
     )
 
 
-@api_router.get("/incidents/{incident_id}", response_model=IncidentReport)
+@api_router.get("/v1/incidents/history", response_model=Dict[str, Any])
+@api_router.get("/v1/admin/history", response_model=Dict[str, Any], include_in_schema=False)
+def get_reporting_history(
+    limit: int = Query(100, ge=1, le=500),
+    department_id: Optional[str] = Query(None),
+    status: Optional[str] = Query(None),
+    severity: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
+):
+    """Fetch comprehensive incident history and recent audit activities for administrative review."""
+    incidents = store.get_incidents(
+        limit=limit,
+        department_id=department_id,
+        status=status,
+        severity=severity,
+        search=search,
+    )
+    recent_audits = store.get_audit_logs(limit=50, target_type="incident")
+    return {
+        "total_records": len(incidents),
+        "incidents": incidents,
+        "recent_audit_trail": recent_audits,
+    }
+
+
+@api_router.get("/v1/incidents/{incident_id}", response_model=IncidentReport)
+@api_router.get("/incidents/{incident_id}", response_model=IncidentReport, include_in_schema=False)
 def get_incident(incident_id: str):
     """Fetch a single incident by internal ID or public Reference Code (CS-LK-XXXX)."""
     inc = incident_service.get_incident(incident_id)
@@ -548,17 +874,60 @@ def get_incident(incident_id: str):
         raise HTTPException(status_code=404, detail="Incident report not found")
     return inc
 
-@api_router.post("/incidents", response_model=IncidentReport, status_code=201)
-def create_incident(data: IncidentReportCreate):
-    """Submit a verified incident report and record it in the civic ledger."""
-    return incident_service.create_incident(data)
+@api_router.post("/v1/incidents", response_model=IncidentReport, status_code=201)
+@api_router.post("/incidents", response_model=IncidentReport, status_code=201, include_in_schema=False)
+def create_incident(
+    data: IncidentReportCreate,
+    authorization: Optional[str] = Header(None, alias="Authorization"),
+    x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
+):
+    """Submit a verified incident report and record it in the civic ledger. Requires authenticated citizen session."""
+    user_id = resolve_user_id(
+        authorization=authorization,
+        x_user_id=x_user_id,
+        body_user_id=None,
+    )
+    if not user_id and os.getenv("REQUIRE_AUTH", "true").lower() != "false":
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required to report an incident. Please sign in with your citizen account.",
+        )
 
-@api_router.patch("/incidents/{incident_id}/status", response_model=IncidentReport)
-def update_incident_status(incident_id: str, new_status: IncidentStatus):
-    """Update status of an incident (Admin action)."""
+    report = incident_service.create_incident(data)
+    store.log_audit(
+        action="incident_created",
+        user_id=user_id or data.citizen_email or "anonymous_citizen",
+        details={"reference_id": report.reference_id, "title": report.title, "category": report.category, "location": report.location},
+        actor_type="citizen",
+        actor_name=data.citizen_name,
+        target_type="incident",
+        target_id=report.reference_id,
+    )
+    return report
+
+@api_router.patch("/v1/incidents/{incident_id}/status", response_model=IncidentReport)
+@api_router.patch("/incidents/{incident_id}/status", response_model=IncidentReport, include_in_schema=False)
+def update_incident_status(
+    incident_id: str,
+    new_status: IncidentStatus,
+    authorization: Optional[str] = Header(None, alias="Authorization"),
+    x_officer_token: Optional[str] = Header(None, alias="X-Officer-Token"),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    """Update status of an incident (Officer/Admin action)."""
     updated = incident_service.update_status(incident_id, new_status)
     if not updated:
         raise HTTPException(status_code=404, detail="Incident report not found")
+    officer = _verify_admin_token(authorization or x_officer_token or x_admin_token)
+    store.log_audit(
+        action="incident_status_updated",
+        user_id=officer.email if officer else "system",
+        details={"incident_id": incident_id, "new_status": new_status.value if hasattr(new_status, 'value') else str(new_status)},
+        actor_type=officer.role if officer else "officer",
+        actor_name=officer.name if officer else "Officer",
+        target_type="incident",
+        target_id=incident_id,
+    )
     return updated
 
 @api_router.post("/generate-complaint", response_model=ComplaintResponse)
