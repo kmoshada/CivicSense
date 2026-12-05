@@ -1,0 +1,219 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 640" width="100%" height="100%">
+  <defs>
+    
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F4F9FD" />
+      <stop offset="100%" stop-color="#E4F1FA" />
+    </linearGradient>
+    <linearGradient id="phoneHeaderGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+    <linearGradient id="btnGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0EA5E9" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+    <linearGradient id="shirtGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#0369A1" />
+    </linearGradient>
+    <clipPath id="screenClip">
+      <rect x="612" y="75" width="266" height="450" rx="22" />
+    </clipPath>
+  </defs>
+
+  
+  <rect width="1152" height="640" fill="url(#bgGrad)" />
+
+  
+  <path d="M 80 510 C 40 380, 120 140, 320 120 C 480 105, 580 160, 740 150 C 920 138, 1080 230, 1060 420 C 1045 540, 880 570, 680 550 C 450 530, 120 580, 80 510 Z" fill="#D8EBF8" opacity="0.65" />
+
+  
+  <g fill="#BBD9EE" opacity="0.55">
+    
+    <g transform="translate(125, 240)">
+      <circle cx="0" cy="0" r="42" />
+      <circle cx="0" cy="0" r="24" fill="#E3F1FB" />
+      <rect x="-8" y="-52" width="16" height="14" rx="3" />
+      <rect x="-8" y="38" width="16" height="14" rx="3" />
+      <rect x="-52" y="-8" width="14" height="16" rx="3" />
+      <rect x="38" y="-8" width="14" height="16" rx="3" />
+      <rect x="-39" y="-39" width="14" height="14" rx="3" transform="rotate(45 -32 -32)" />
+      <rect x="25" y="25" width="14" height="14" rx="3" transform="rotate(45 32 32)" />
+      <rect x="25" y="-39" width="14" height="14" rx="3" transform="rotate(-45 32 -32)" />
+      <rect x="-39" y="25" width="14" height="14" rx="3" transform="rotate(-45 -32 32)" />
+    </g>
+    <g transform="translate(205, 195) scale(0.72)">
+      <circle cx="0" cy="0" r="42" />
+      <circle cx="0" cy="0" r="24" fill="#E3F1FB" />
+      <rect x="-8" y="-52" width="16" height="14" rx="3" />
+      <rect x="-8" y="38" width="16" height="14" rx="3" />
+      <rect x="-52" y="-8" width="14" height="16" rx="3" />
+      <rect x="38" y="-8" width="14" height="16" rx="3" />
+      <rect x="-39" y="-39" width="14" height="14" rx="3" transform="rotate(45 -32 -32)" />
+      <rect x="25" y="25" width="14" height="14" rx="3" transform="rotate(45 32 32)" />
+      <rect x="25" y="-39" width="14" height="14" rx="3" transform="rotate(-45 32 -32)" />
+      <rect x="-39" y="25" width="14" height="14" rx="3" transform="rotate(-45 -32 32)" />
+    </g>
+
+    
+    <rect x="380" y="180" width="55" height="220" rx="4" />
+    <rect x="445" y="230" width="75" height="170" rx="4" />
+    <rect x="920" y="270" width="130" height="130" rx="4" />
+    <rect x="945" y="310" width="18" height="18" rx="2" fill="#E4F1FA" />
+    <rect x="976" y="310" width="18" height="18" rx="2" fill="#E4F1FA" />
+    <rect x="1007" y="310" width="18" height="18" rx="2" fill="#E4F1FA" />
+  </g>
+
+  
+  <g transform="translate(1010, 165)">
+    <circle cx="0" cy="0" r="62" fill="#9BC9E8" />
+    
+    <path d="M 0 -34 L 28 -22 V 2 C 28 20, 15 33, 0 38 C -15 33, -28 20, -28 2 V -22 Z" fill="#FFFFFF" />
+    <rect x="-4" y="-16" width="8" height="22" rx="4" fill="#9BC9E8" />
+    <circle cx="0" cy="16" r="4.5" fill="#9BC9E8" />
+  </g>
+
+  
+  <g id="normal-man">
+    
+    <path d="M 385 305 C 425 325, 445 395, 465 435 L 515 395 L 542 415 L 485 485 C 465 505, 435 500, 415 470 L 370 380 Z" fill="#0369A1" />
+    
+    <path d="M 505 398 L 535 375 L 555 398 L 525 422 Z" fill="#38BDF8" />
+
+    
+    <g transform="translate(520, 295) rotate(18)">
+      <rect x="0" y="0" width="58" height="112" rx="10" fill="#1E293B" />
+      <rect x="4" y="6" width="50" height="98" rx="7" fill="#334155" />
+      <circle cx="44" cy="12" r="2.5" fill="#94A3B8" />
+    </g>
+
+    
+    <path d="M 522 385 C 535 372, 555 362, 565 368 C 572 372, 565 382, 555 386 C 568 386, 578 392, 574 400 C 570 407, 558 406, 552 406 C 564 408, 572 414, 567 421 C 562 427, 550 424, 545 424 C 554 427, 560 433, 554 439 C 547 444, 530 442, 518 432 Z" fill="#E8A988" />
+
+    
+    <path d="M 165 295 C 195 275, 240 265, 285 265 C 330 265, 375 275, 405 295 L 418 640 L 145 640 Z" fill="url(#shirtGrad)" />
+
+    
+    <line x1="286" y1="330" x2="286" y2="640" stroke="#075985" stroke-width="3" />
+    <circle cx="286" cy="365" r="3.5" fill="#E0F2FE" />
+    <circle cx="286" cy="425" r="3.5" fill="#E0F2FE" />
+    <circle cx="286" cy="485" r="3.5" fill="#E0F2FE" />
+    <circle cx="286" cy="545" r="3.5" fill="#E0F2FE" />
+
+    
+    <path d="M 322 365 H 368 V 408 C 368 414, 345 422, 345 422 C 345 422, 322 414, 322 408 Z" fill="#0369A1" opacity="0.5" />
+    <line x1="322" y1="375" x2="368" y2="375" stroke="#38BDF8" stroke-width="2" />
+
+    
+    <path d="M 165 295 C 125 330, 95 450, 82 640 L 168 640 C 175 510, 185 410, 200 350 Z" fill="#0284C7" />
+    
+    <path d="M 165 440 Q 178 465 162 495" fill="none" stroke="#0369A1" stroke-width="3" stroke-linecap="round" />
+
+    
+    <path d="M 252 215 L 252 278 C 252 295, 320 295, 320 278 L 320 215 Z" fill="#DE9A77" />
+    
+    <path d="M 252 225 Q 286 252 320 225 L 320 242 Q 286 266 252 242 Z" fill="#C9825E" opacity="0.5" />
+
+    
+    <path d="M 250 252 L 286 330 L 235 305 L 238 265 Z" fill="#38BDF8" />
+    <path d="M 322 252 L 286 330 L 337 305 L 334 265 Z" fill="#38BDF8" />
+
+    
+    <path d="M 242 135 C 242 100, 336 100, 336 145 C 336 188, 332 232, 294 238 C 260 242, 242 215, 242 175 Z" fill="#E8A988" />
+
+    
+    <path d="M 244 162 C 230 158, 226 184, 244 188 Z" fill="#DE9A77" />
+    <path d="M 242 169 C 236 168, 235 180, 242 181" fill="none" stroke="#C9825E" stroke-width="2" stroke-linecap="round" />
+
+    
+    <path d="M 240 165 C 232 145, 232 105, 258 88 C 282 72, 328 74, 344 96 C 354 110, 348 128, 336 130 C 318 124, 285 122, 264 134 C 254 140, 252 156, 250 168 L 244 168 Z" fill="#1E293B" />
+    
+    <path d="M 262 96 C 285 84, 318 86, 334 102" fill="none" stroke="#334155" stroke-width="4" stroke-linecap="round" />
+  </g>
+
+  
+  <g id="foreground-phone-hand">
+    
+    <rect x="562" y="218" width="52" height="36" rx="18" fill="#E8A988" />
+    <rect x="556" y="286" width="58" height="36" rx="18" fill="#E8A988" />
+    <rect x="560" y="346" width="54" height="36" rx="18" fill="#E8A988" />
+    <rect x="572" y="404" width="44" height="34" rx="17" fill="#E8A988" />
+
+    
+    <path d="M 775 510 L 895 430 L 995 570 L 885 640 L 775 555 Z" fill="#E8A988" />
+
+    
+    <rect x="598" y="62" width="294" height="476" rx="34" fill="#17324D" />
+    
+    <rect x="612" y="75" width="266" height="450" rx="22" fill="#FFFFFF" />
+
+    
+    <g clip-path="url(#screenClip)">
+      
+      <rect x="612" y="75" width="266" height="78" fill="url(#phoneHeaderGrad)" />
+      
+      <rect x="712" y="83" width="66" height="6" rx="3" fill="#0F2942" opacity="0.45" />
+
+      
+      <text x="745" y="132" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif" font-size="25" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.3">Incident Report</text>
+
+      
+      <g transform="translate(642, 176)">
+        <rect x="0" y="0" width="64" height="64" rx="12" fill="#E0F2FE" />
+        
+        <rect x="10" y="20" width="44" height="30" rx="5" fill="#0284C7" />
+        <path d="M 22 20 L 26 14 H 38 L 42 20 Z" fill="#0284C7" />
+        <circle cx="32" cy="35" r="9" fill="#FFFFFF" />
+        <circle cx="32" cy="35" r="5" fill="#0284C7" />
+        <circle cx="46" cy="26" r="2" fill="#FFFFFF" />
+
+        
+        <rect x="82" y="18" width="118" height="8" rx="4" fill="#CBE3F5" />
+        <rect x="82" y="38" width="118" height="8" rx="4" fill="#CBE3F5" />
+      </g>
+
+      
+      <g transform="translate(642, 264)">
+        <rect x="0" y="0" width="64" height="64" rx="12" fill="#E0F2FE" />
+        
+        <path d="M 32 12 C 22.6 12, 15 19.6, 15 29 C 15 41.5, 32 54, 32 54 C 32 54, 49 41.5, 49 29 C 49 19.6, 41.4 12, 32 12 Z" fill="#EF4444" />
+        <circle cx="32" cy="28" r="6.5" fill="#FFFFFF" />
+
+        
+        <rect x="82" y="18" width="118" height="8" rx="4" fill="#CBE3F5" />
+        <rect x="82" y="38" width="118" height="8" rx="4" fill="#CBE3F5" />
+      </g>
+
+      
+      <g transform="translate(642, 352)">
+        <rect x="0" y="0" width="64" height="64" rx="12" fill="#E0F2FE" />
+        
+        <circle cx="16" cy="18" r="4" fill="#10B981" />
+        <rect x="25" y="15" width="26" height="6" rx="3" fill="#7DD3FC" />
+
+        <circle cx="16" cy="32" r="4" fill="#0284C7" />
+        <rect x="25" y="29" width="26" height="6" rx="3" fill="#7DD3FC" />
+
+        <circle cx="16" cy="46" r="4" fill="#10B981" />
+        <rect x="25" y="43" width="26" height="6" rx="3" fill="#7DD3FC" />
+
+        
+        <rect x="82" y="18" width="118" height="8" rx="4" fill="#CBE3F5" />
+        <rect x="82" y="38" width="118" height="8" rx="4" fill="#CBE3F5" />
+      </g>
+
+      
+      <rect x="642" y="446" width="206" height="48" rx="24" fill="url(#btnGrad)" />
+      <text x="745" y="478" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif" font-size="23" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.5">Submit</text>
+    </g>
+
+    
+    <path d="M 884 265 C 884 242, 912 238, 922 260 L 948 335 C 962 375, 965 425, 955 470 L 985 520 L 892 585 L 868 538 C 888 530, 892 512, 892 485 L 892 365 C 882 340, 884 295, 884 265 Z" fill="#EDA985" />
+    
+    <path d="M 888 262 C 888 250, 902 248, 904 260 L 904 282 C 904 288, 888 288, 888 282 Z" fill="#F6C6AC" />
+
+    
+    <path d="M 865 568 L 1035 475 L 1125 640 L 905 640 Z" fill="#10B981" />
+  </g>
+</svg>

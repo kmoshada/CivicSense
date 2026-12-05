@@ -10,6 +10,7 @@ import { AdminRoutingRulesPage } from './pages/AdminRoutingRulesPage';
 import { AdminSettingsPage } from './pages/AdminSettingsPage';
 import { ToastProvider } from './contexts/ToastContext';
 import { ToastContainer } from './components/ui/Toast';
+import { ThemeProvider } from './contexts/ThemeContext';
 import { Loader2 } from 'lucide-react';
 
 const AdminProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -33,8 +34,9 @@ const AdminProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children
 
 export const App: React.FC = () => {
   return (
-    <ToastProvider>
-      <AdminAuthProvider>
+    <ThemeProvider>
+      <ToastProvider>
+        <AdminAuthProvider>
         <BrowserRouter>
           <Routes>
             {/* Public Authority Login */}
@@ -62,7 +64,8 @@ export const App: React.FC = () => {
         <ToastContainer />
       </AdminAuthProvider>
     </ToastProvider>
-  );
+  </ThemeProvider>
+);
 };
 
 export default App;

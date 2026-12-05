@@ -23,6 +23,7 @@ import { OfficerLayout } from './layouts/OfficerLayout';
 import { OfficerLoginPage } from './pages/officer/OfficerLoginPage';
 import { OfficerDashboardPage } from './pages/officer/OfficerDashboardPage';
 import { OfficerSettingsPage } from './pages/officer/OfficerSettingsPage';
+import { ThemeProvider } from './contexts/ThemeContext';
 import { Loader2 } from 'lucide-react';
 
 const OfficerProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -46,9 +47,10 @@ const OfficerProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ childr
 
 export const App: React.FC = () => {
   return (
-    <ToastProvider>
-      <AuthProvider>
-        <OfficerAuthProvider>
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <OfficerAuthProvider>
           <BrowserRouter>
             <Routes>
               {/* Public Civic Site & Informational Modules (Rendered with Public Header, No Sidebar) */}
@@ -109,7 +111,8 @@ export const App: React.FC = () => {
         </OfficerAuthProvider>
       </AuthProvider>
     </ToastProvider>
-  );
+  </ThemeProvider>
+);
 };
 
 export default App;
