@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent } from '../components/ui/Card';
+import { ContentSkeleton, SiteContentError } from '../components/SiteContentError';
 import { useSiteContent } from '../hooks/useSiteContent';
 
 interface ProcessStep {
@@ -58,28 +59,54 @@ const stepIcons: Record<string, LucideIcon> = {
 };
 
 export const HowItWorksPage: React.FC = () => {
-  const { content, loading, error } = useSiteContent<HowItWorksContent>('how_it_works');
+  const { content, loading, error, retry } = useSiteContent<HowItWorksContent>('how_it_works');
   const location = useLocation();
   const isDashboard = location.pathname.startsWith('/app');
   const jurisdictionsPath = isDashboard ? '/app/jurisdictions' : '/jurisdictions';
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6 lg:px-8" aria-busy="true" aria-live="polite">
+        <div className="mx-auto max-w-3xl space-y-3 pb-4 text-center">
+          <ContentSkeleton className="mx-auto h-10 max-w-md" />
+          <ContentSkeleton className="mx-auto h-8 max-w-2xl" />
+        </div>
+        {[1, 2, 3, 4, 5].map((item) => (
+          <ContentSkeleton key={item} className="h-40" />
+        ))}
+        <ContentSkeleton className="h-64" />
+        <ContentSkeleton className="h-48" />
+      </div>
+    );
+  }
+
+  if (error || !content) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
+        <SiteContentError
+          title="How it works content is unavailable"
+          error={error || 'The process content document is missing from the database.'}
+          onRetry={retry}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
       {/* Hero Header */}
       <div className="text-center max-w-3xl mx-auto space-y-4">
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-          {content?.title}
+          {content.title}
         </h1>
         <p className="text-sm sm:text-base text-slate-600">
-          {content?.description}
+          {content.description}
         </p>
       </div>
 
       {/* 5-Step Process Cards */}
       <div className="space-y-6">
-        {loading && <p className="text-sm text-slate-500">Loading process information...</p>}
-        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-        {(content?.steps ?? []).map((s) => {
+        {content.steps.map((s) => {
           const Icon = stepIcons[s.icon] ?? HelpCircle;
           return (
             <Card key={s.step} className="overflow-hidden border border-slate-200 shadow-sm hover:shadow-md transition">
@@ -129,7 +156,7 @@ export const HowItWorksPage: React.FC = () => {
         })}
       </div>
 
-      {content?.comparison && <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+      {content.comparison && <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
         <div className="text-center max-w-2xl mx-auto space-y-2">
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
             {content.comparison.title}
@@ -173,21 +200,21 @@ export const HowItWorksPage: React.FC = () => {
       {/* Call to Action Footer */}
       <div className="rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 text-white p-8 sm:p-10 text-center space-y-5 shadow-lg">
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-          {content?.call_to_action.title}
+          {content.call_to_action.title}
         </h2>
         <p className="text-xs sm:text-sm text-slate-300 max-w-2xl mx-auto">
-          {content?.call_to_action.description}
+          {content.call_to_action.description}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link to="/report">
             <Button variant="primary" size="lg" className="text-xs font-semibold py-2.5 px-6">
-              <span>{content?.call_to_action.report_button}</span>
+              <span>{content.call_to_action.report_button}</span>
               <ArrowRight className="w-4 h-4 ml-1.5" />
             </Button>
           </Link>
           <Link to={jurisdictionsPath}>
             <Button variant="outline" size="lg" className="text-xs font-semibold py-2.5 px-6 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900">
-              <span>{content?.call_to_action.rules_button}</span>
+              <span>{content.call_to_action.rules_button}</span>
             </Button>
           </Link>
         </div>

@@ -361,8 +361,9 @@
   },
   {
     "key": "landing_examples",
-    "hero_title": "Civic incident reporting with configured authority routing.",
-    "hero_description": "Submit incident evidence and a confirmed location for review against the configured civic routing rules.",
+    "hero_title": "Get civic incident reports to the right place.",
+    "hero_highlight": "Review configured authority routing before submitting.",
+    "hero_description": "Share incident evidence and a confirmed location to check the departments and routing rules relevant to your report.",
     "report_button": "Start Incident Report",
     "dashboard_button": "Explore Citizen Dashboard",
     "metrics": [
@@ -371,29 +372,34 @@
       { "key": "private_cases_prevented_from_spam", "label": "Personal Cases" },
       { "key": "average_triage_seconds", "label": "Average Triage Time" }
     ],
-    "examples_title": "Examples of Configured Routing Decisions",
-    "examples_description": "Review the configured authority rules and property boundaries that inform incident routing.",
+    "why_title": "Understand context, not just the visible damage",
+    "examples_title": "How location and boundaries affect routing",
+    "examples_description": "These examples show why incident details matter. Final routing follows the departments and rules configured in the database.",
     "integration_label": "Integrated Public Ecosystem",
     "examples": [
       {
-        "title": "Road ownership classification",
-        "context": "A road incident may be governed by different authorities depending on its configured road class.",
-        "guidance": "Cross-reference the confirmed location with the road classification and applicable authority rule before creating a formal complaint."
+        "badge": "Road classification",
+        "title": "Road damage: who maintains this road?",
+        "context": "Responsibility for a road incident can depend on its classification and the authority configured for that area.",
+        "common_mistake": "Sending a report to an authority before checking whether the road is within its configured responsibility.",
+        "guidance": "Confirm the location and road details, then review the matching routing rule before preparing a complaint."
       },
       {
-        "title": "Water service boundary",
+        "badge": "Utility boundary",
+        "title": "Water leak: public main or private pipe?",
         "context": "Responsibility for a water leak depends on its position relative to the consumer meter.",
-        "guidance": "Check whether a water leak is upstream or downstream of the consumer meter before routing it to a public utility."
+        "common_mistake": "Treating every leak as a public utility fault without checking the asset boundary.",
+        "guidance": "Describe where the leak is located and check the applicable department rule before routing it."
       }
     ],
-    "authorities_title": "Configured Public Authorities",
-    "authorities_description": "Department records and contact details displayed here are loaded from the civic database.",
+    "authorities_title": "Configured authority directory",
+    "authorities_description": "Department names and contact details shown here are loaded from the civic database.",
     "no_authorities": "No departments are currently available.",
     "department_contact_label": "Contact",
     "department_contact_unavailable": "No contact listed",
     "directory_button": "Explore the department directory",
-    "call_to_action_title": "Submit an incident for review",
-    "call_to_action_description": "Provide incident details and a confirmed location to request a routing review.",
+    "call_to_action_title": "Ready to report an incident?",
+    "call_to_action_description": "Provide the incident details and confirm its location so the configured routing rules can be reviewed.",
     "call_to_action_button": "Report an Incident"
   },
   {

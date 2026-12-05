@@ -446,7 +446,9 @@ export interface RoutingRule {
 
 export const CivicApi = {
   getSiteContent: async <T,>(key: string): Promise<T> => {
-    const res = await apiClient.get<T>(`/v1/site-content/${encodeURIComponent(key)}`);
+    const res = await apiClient.get<T>(`/v1/site-content/${encodeURIComponent(key)}`, {
+      timeout: 10000,
+    });
     return res.data;
   },
 
@@ -461,7 +463,7 @@ export const CivicApi = {
   },
 
   getDepartments: async (): Promise<Department[]> => {
-    const res = await apiClient.get<Department[]>('/departments');
+    const res = await apiClient.get<Department[]>('/departments', { timeout: 10000 });
     return res.data;
   },
 
@@ -471,7 +473,7 @@ export const CivicApi = {
   },
 
   getRoutingRules: async (): Promise<RoutingRule[]> => {
-    const res = await apiClient.get<RoutingRule[]>('/v1/routing-rules');
+    const res = await apiClient.get<RoutingRule[]>('/v1/routing-rules', { timeout: 10000 });
     return res.data;
   },
 
@@ -616,19 +618,20 @@ export const CivicApi = {
   },
 
   getAnalyticsSummary: async (): Promise<AnalyticsSummary> => {
-    const res = await apiClient.get<AnalyticsSummary>('/analytics/summary');
+    const res = await apiClient.get<AnalyticsSummary>('/analytics/summary', { timeout: 10000 });
     return res.data;
   },
 
   getEmergencyServices: async (category?: string): Promise<EmergencyService[]> => {
     const res = await apiClient.get<EmergencyService[]>('/v1/emergency-services', {
       params: category && category !== 'all' ? { category } : undefined,
+      timeout: 10000,
     });
     return res.data;
   },
 
   getJurisdictions: async (params: { level?: string; province?: string; district?: string } = {}): Promise<Jurisdiction[]> => {
-    const res = await apiClient.get<Jurisdiction[]>('/v1/jurisdictions', { params });
+    const res = await apiClient.get<Jurisdiction[]>('/v1/jurisdictions', { params, timeout: 10000 });
     return res.data;
   },
 };

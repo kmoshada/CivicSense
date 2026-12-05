@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
+import { ContentSkeleton, SiteContentError } from '../components/SiteContentError';
 import { useSiteContent } from '../hooks/useSiteContent';
 
 interface FaqEntry {
@@ -35,17 +36,45 @@ export const FaqPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [selectedTopic, setSelectedTopic] = useState('all');
   const [openIndex, setOpenIndex] = useState<number | null>(0);
-  const { content, loading, error } = useSiteContent<FaqContent>('faqs');
+  const { content, loading, error, retry } = useSiteContent<FaqContent>('faqs');
   const faqs = content?.items ?? [];
 
   const filteredFaqs = faqs.filter((faq) => {
     const matchesSearch =
       faq.question.toLowerCase().includes(search.toLowerCase()) ||
       faq.answer.toLowerCase().includes(search.toLowerCase()) ||
-      faq.sinhala_question.toLowerCase().includes(search.toLowerCase());
+      (faq.sinhala_question ?? '').toLowerCase().includes(search.toLowerCase());
     const matchesTopic = selectedTopic === 'all' || faq.topic === selectedTopic;
     return matchesSearch && matchesTopic;
   });
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-5xl space-y-8 px-4 py-10 sm:px-6 lg:px-8" aria-busy="true" aria-live="polite">
+        <div className="mx-auto max-w-3xl space-y-3 text-center">
+          <ContentSkeleton className="mx-auto h-10 max-w-md" />
+          <ContentSkeleton className="mx-auto h-8 max-w-2xl" />
+        </div>
+        <ContentSkeleton className="h-20" />
+        <div className="space-y-3">
+          {[1, 2, 3, 4, 5].map((item) => <ContentSkeleton key={item} className="h-24" />)}
+        </div>
+        <ContentSkeleton className="h-40" />
+      </div>
+    );
+  }
+
+  if (error || !content) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
+        <SiteContentError
+          title="FAQ content is unavailable"
+          error={error || 'The FAQ content document is missing from the database.'}
+          onRetry={retry}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="py-10 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-10">
@@ -91,9 +120,7 @@ export const FaqPage: React.FC = () => {
 
       {/* FAQ Accordions */}
       <div className="space-y-3">
-        {loading && <p className="text-sm text-slate-500">Loading FAQs...</p>}
-        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-        {!loading && !error && filteredFaqs.length === 0 && (
+        {filteredFaqs.length === 0 && (
           <p className="text-sm text-slate-500">No FAQ entries match your search.</p>
         )}
         {filteredFaqs.map((faq, idx) => {
@@ -130,19 +157,19 @@ export const FaqPage: React.FC = () => {
         <div className="space-y-2 max-w-2xl">
           <div className="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-300 text-xs font-semibold border border-teal-500/30">
             <Scale className="w-3.5 h-3.5" />
-            <span>{content?.spotlight.badge}</span>
+            <span>{content.spotlight.badge}</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
-            {content?.spotlight.title}
+            {content.spotlight.title}
           </h2>
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            {content?.spotlight.description}
+            {content.spotlight.description}
           </p>
         </div>
 
         <Link to="/report" className="shrink-0">
           <Button variant="primary" size="lg" className="text-xs font-semibold py-2.5 px-5 bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold border-none">
-            <span>{content?.spotlight.button}</span>
+            <span>{content.spotlight.button}</span>
             <ArrowRight className="w-4 h-4 ml-1.5" />
           </Button>
         </Link>

@@ -18,12 +18,11 @@ import {
   CheckCircle2,
   XCircle,
   ArrowRight,
-  RefreshCw,
-  AlertCircle
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { ContentSkeleton, SiteContentError } from '../components/SiteContentError';
 import { CivicApi, RoutingRule, Department } from '../services/api';
 import { useSiteContent } from '../hooks/useSiteContent';
 
@@ -61,9 +60,15 @@ export const StatutoryRulesPage: React.FC = () => {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const { content: categoryContent, error: categoryError } =
+  const [rulesAttempt, setRulesAttempt] = useState(0);
+  const { content: categoryContent, error: categoryError, retry: retryCategories } =
     useSiteContent<ContentList<IncidentCategory>>('incident_categories');
-  const { content: caseStudyContent, loading: caseStudiesLoading, error: caseStudiesError } =
+  const {
+    content: caseStudyContent,
+    loading: caseStudiesLoading,
+    error: caseStudiesError,
+    retry: retryCaseStudies,
+  } =
     useSiteContent<ContentList<CaseStudy>>('statutory_case_studies');
 
   useEffect(() => {
@@ -95,7 +100,13 @@ export const StatutoryRulesPage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [rulesAttempt]);
+
+  const retryPage = () => {
+    retryCategories();
+    retryCaseStudies();
+    setRulesAttempt((attempt) => attempt + 1);
+  };
 
   const deptMap = React.useMemo(() => {
     const map = new Map<string, Department>();
@@ -196,22 +207,21 @@ export const StatutoryRulesPage: React.FC = () => {
         </div>
       </div>
 
-      {categoryError && <p role="alert" className="text-sm text-red-700">{categoryError}</p>}
+      {categoryError && (
+        <SiteContentError
+          title="Incident category filters are unavailable"
+          error={categoryError}
+          onRetry={retryCategories}
+        />
+      )}
 
       {/* Authorities List */}
       {loading ? (
-        <div className="p-12 text-center text-slate-500 space-y-3">
-          <RefreshCw className="w-6 h-6 animate-spin mx-auto text-sky-600" />
-          <p className="text-sm">Loading statutory jurisdiction rules from civic database...</p>
+        <div className="space-y-4" aria-busy="true" aria-live="polite">
+          {[1, 2, 3, 4].map((item) => <ContentSkeleton key={item} className="h-24" />)}
         </div>
       ) : error ? (
-        <div className="p-6 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-center space-x-3">
-          <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
-          <div>
-            <p className="font-semibold text-sm">{error}</p>
-            <p className="text-xs text-red-600 mt-0.5">Please ensure the civic backend is running on port 8000.</p>
-          </div>
-        </div>
+        <SiteContentError title="Routing rules are unavailable" error={error} onRetry={retryPage} />
       ) : filteredAuthorities.length === 0 ? (
         <div className="p-10 text-center text-slate-500 bg-white rounded-xl border border-slate-200">
           No statutory rules match your search "{searchQuery}".
@@ -327,8 +337,17 @@ export const StatutoryRulesPage: React.FC = () => {
           </p>
         </div>
 
-        {caseStudiesLoading && <p className="text-sm text-slate-500">Loading case studies...</p>}
-        {caseStudiesError && <p role="alert" className="text-sm text-red-700">{caseStudiesError}</p>}
+        {caseStudiesLoading ? (
+          <div className="grid gap-5 md:grid-cols-3" aria-busy="true">
+            {[1, 2, 3].map((item) => <ContentSkeleton key={item} className="h-44" />)}
+          </div>
+        ) : caseStudiesError || !caseStudyContent ? (
+          <SiteContentError
+            title="Case studies are unavailable"
+            error={caseStudiesError || 'Case study content is missing from the database.'}
+            onRetry={retryCaseStudies}
+          />
+        ) : (
         <div className="grid md:grid-cols-3 gap-5">
           {(caseStudyContent?.items ?? []).map((item, idx) => (
             <div key={idx} className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3 flex flex-col justify-between">
@@ -346,6 +365,7 @@ export const StatutoryRulesPage: React.FC = () => {
             </div>
           ))}
         </div>
+        )}
       </div>
     </div>
   );

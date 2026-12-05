@@ -9,13 +9,12 @@ import {
   Droplet,
   HeartPulse,
   Search,
-  RefreshCw,
-  AlertCircle,
   type LucideIcon,
 } from 'lucide-react';
 import { Card, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { CivicApi, EmergencyService } from '../services/api';
+import { ContentSkeleton, SiteContentError } from '../components/SiteContentError';
 import { useSiteContent } from '../hooks/useSiteContent';
 
 export interface HotlineItem {
@@ -68,7 +67,8 @@ export const EmergencyHotlinesPage: React.FC = () => {
   const [emergencyServices, setEmergencyServices] = useState<EmergencyService[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const { content: guidance, loading: guidanceLoading, error: guidanceError } =
+  const [serviceAttempt, setServiceAttempt] = useState(0);
+  const { content: guidance, loading: guidanceLoading, error: guidanceError, retry: retryGuidance } =
     useSiteContent<EmergencyGuidance>('emergency_guidance');
 
   useEffect(() => {
@@ -93,7 +93,12 @@ export const EmergencyHotlinesPage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [serviceAttempt]);
+
+  const retryPage = () => {
+    retryGuidance();
+    setServiceAttempt((attempt) => attempt + 1);
+  };
 
   const hotlines: HotlineItem[] = React.useMemo(() => {
     return emergencyServices.map((service) => {
@@ -126,15 +131,44 @@ export const EmergencyHotlinesPage: React.FC = () => {
     return matchesSearch && matchesFilter;
   });
 
+  if (loading || guidanceLoading) {
+    return (
+      <div className="mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6 lg:px-8" aria-busy="true" aria-live="polite">
+        <div className="max-w-3xl space-y-3">
+          <ContentSkeleton className="h-10 max-w-md" />
+          <ContentSkeleton className="h-8 max-w-2xl" />
+        </div>
+        <ContentSkeleton className="h-28" />
+        <ContentSkeleton className="h-20" />
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3, 4, 5, 6].map((item) => <ContentSkeleton key={item} className="h-64" />)}
+        </div>
+        <ContentSkeleton className="h-48" />
+      </div>
+    );
+  }
+
+  if (error || guidanceError || !guidance) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
+        <SiteContentError
+          title="Emergency directory is unavailable"
+          error={error || guidanceError || 'Emergency guidance is missing from the database.'}
+          onRetry={retryPage}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-10">
       {/* Header */}
       <div className="space-y-4 max-w-3xl">
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-          {guidance?.title}
+          {guidance.title}
         </h1>
         <p className="text-xs sm:text-sm text-slate-600">
-          {guidance?.description}
+          {guidance.description}
         </p>
       </div>
 
@@ -142,13 +176,13 @@ export const EmergencyHotlinesPage: React.FC = () => {
       <div className="bg-amber-50 border-l-4 border-amber-500 p-4 sm:p-5 rounded-r-xl space-y-2 text-xs text-amber-900 shadow-xs">
         <div className="flex items-center space-x-2 font-bold text-amber-950">
           <AlertOctagon className="w-4 h-4 text-amber-600 shrink-0" />
-          <span>{guidance?.triage_title}</span>
+          <span>{guidance.triage_title}</span>
         </div>
         <p className="text-amber-800 leading-relaxed">
-          {guidance?.call_directly}
+          {guidance.call_directly}
         </p>
         <p className="text-amber-800 leading-relaxed">
-          {guidance?.use_civic_sense}
+          {guidance.use_civic_sense}
         </p>
       </div>
 
@@ -166,7 +200,7 @@ export const EmergencyHotlinesPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          {(guidance?.categories ?? []).map((cat) => (
+          {guidance.categories.map((cat) => (
             <button
               key={cat.id}
               onClick={() => setFilter(cat.id)}
@@ -183,20 +217,7 @@ export const EmergencyHotlinesPage: React.FC = () => {
       </div>
 
       {/* Hotline Cards Grid */}
-      {loading || guidanceLoading ? (
-        <div className="p-12 text-center text-slate-500 space-y-3">
-          <RefreshCw className="w-6 h-6 animate-spin mx-auto text-sky-600" />
-          <p className="text-sm">Loading emergency hotlines directory from civic database...</p>
-        </div>
-      ) : error || guidanceError ? (
-        <div className="p-6 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-center space-x-3">
-          <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
-          <div>
-            <p className="font-semibold text-sm">{error || guidanceError}</p>
-            <p className="text-xs text-red-600 mt-0.5">Please ensure the civic backend is running on port 8000.</p>
-          </div>
-        </div>
-      ) : filtered.length === 0 ? (
+      {filtered.length === 0 ? (
         <div className="p-10 text-center text-slate-500 bg-white rounded-xl border border-slate-200">
           No matching hotlines found for "{search}".
         </div>
@@ -250,11 +271,11 @@ export const EmergencyHotlinesPage: React.FC = () => {
       {/* Preparedness Guidelines */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
         <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
-          {guidance?.protocols_title}
+          {guidance.protocols_title}
         </h2>
 
         <div className="grid md:grid-cols-3 gap-5 text-xs">
-          {(guidance?.protocols ?? []).map((protocol) => {
+          {guidance.protocols.map((protocol) => {
             const Icon = protocol.icon === 'power' ? Zap : protocol.icon === 'water' ? Droplet : AlertOctagon;
             return <div key={protocol.title} className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
               <h3 className="font-bold text-slate-900 flex items-center space-x-2">

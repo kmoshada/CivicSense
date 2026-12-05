@@ -90,7 +90,7 @@ The Location Confirmation workflow ensures that AI visual evidence is calibrated
 ```http
 GET /api/v1/site-content/{content_key}
 ```
-Returns a public content document from the Firestore `site_content` collection. Files under `data/` seed missing documents at startup; existing Firestore content is preserved and remains the runtime source of truth.
+Returns a public content document from the Firestore `site_content` collection. Files under `data/` seed missing documents and fill missing fields at startup; existing Firestore values are preserved and remain the runtime source of truth.
 
 ### 1. Deterministic Department Routing
 ```http
@@ -258,7 +258,7 @@ When `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_SECRET` are omitted:
 |---|---|---|---|
 | `departments` | `{departmentId}` (e.g. `rda`, `nwsdb`, `cmc`) | Authoritative department ledger | Publicly readable for civic transparency. Disallow all client writes. Auto-seeded from `data/departments.json`. |
 | `routing_rules` | `{ruleId}` | Statutory criteria & legislative reference acts | Publicly readable. Disallow all client writes. Auto-seeded from `data/routing_rules.json`. |
-| `site_content` | `{contentKey}` | Public UI copy, FAQs, report presets, guidance, and complaint templates | Served through the backend site-content API; JSON seed documents fill missing records without overwriting existing Firestore content. |
+| `site_content` | `{contentKey}` | Public UI copy, FAQs, report presets, guidance, and complaint templates | Served through the backend site-content API; JSON seed documents add missing records/fields without overwriting existing Firestore values. |
 | `incidents` | `{incidentId}` | Public civic incident reports | Publicly readable. Authenticated creation (`request.auth != null`), creator-only updates (`isOwner`). Client delete disabled. |
 | `complaints` | `{complaintId}` | Multilingual complaint drafts & correspondence | Owner-only read, create, and update (`isOwner`). Enforces schema validation and immutability of `user_id` and `generation_timestamp`. |
 | `complaint_submissions` | `{submissionId}` | Official dispatch and Gmail tracking records | Submitter-only read (`isOwner`). Disallow all client writes (managed strictly by backend service). |

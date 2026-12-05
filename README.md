@@ -180,7 +180,7 @@ Powered by the official Google Gen AI Python SDK (`google-genai`) using models s
 GET /api/v1/site-content/{content_key}
 ```
 - Returns a public content document from the Firestore `site_content` collection (for example `faqs`, `report_presets`, or `emergency_guidance`).
-- JSON files in `data/` provide initial seed documents only. At startup, missing documents are added to Firestore; existing database content is not overwritten.
+- JSON files in `data/` provide initial seed documents only. At startup, missing documents and fields are added to Firestore; existing database values are preserved.
 
 ### 1. Deterministic Department Routing Endpoint
 ```http

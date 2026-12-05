@@ -5,10 +5,12 @@ interface SiteContentState<T> {
   content: T | null;
   loading: boolean;
   error: string | null;
+  retry: () => void;
 }
 
 export const useSiteContent = <T,>(key: string): SiteContentState<T> => {
-  const [state, setState] = useState<SiteContentState<T>>({
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<Omit<SiteContentState<T>, 'retry'>>({
     content: null,
     loading: true,
     error: null,
@@ -31,7 +33,7 @@ export const useSiteContent = <T,>(key: string): SiteContentState<T> => {
     return () => {
       active = false;
     };
-  }, [key]);
+  }, [key, attempt]);
 
-  return state;
+  return { ...state, retry: () => setAttempt((current) => current + 1) };
 };

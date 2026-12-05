@@ -217,6 +217,42 @@ class FirestoreIncidentStore:
 
         return depts_data, rules_list, jur_data, emg_data, content_data
 
+    @classmethod
+    def _merge_missing_seed_fields(cls, existing: Any, seed: Any) -> Tuple[Any, bool]:
+        if isinstance(existing, dict) and isinstance(seed, dict):
+            merged = dict(existing)
+            changed = False
+            for key, seed_value in seed.items():
+                if key not in merged:
+                    merged[key] = seed_value
+                    changed = True
+                else:
+                    merged_value, value_changed = cls._merge_missing_seed_fields(
+                        merged[key], seed_value
+                    )
+                    if value_changed:
+                        merged[key] = merged_value
+                        changed = True
+            return merged, changed
+
+        if isinstance(existing, list) and isinstance(seed, list):
+            merged = list(existing)
+            changed = False
+            for index, seed_value in enumerate(seed):
+                if index >= len(merged):
+                    merged.append(seed_value)
+                    changed = True
+                    continue
+                merged_value, value_changed = cls._merge_missing_seed_fields(
+                    merged[index], seed_value
+                )
+                if value_changed:
+                    merged[index] = merged_value
+                    changed = True
+            return merged, changed
+
+        return existing, False
+
     def _ensure_seed_data(self):
         """Seeds missing catalog documents without overwriting existing Firestore data."""
         try:
@@ -312,18 +348,25 @@ class FirestoreIncidentStore:
 
         # 6. Public site content - seed missing documents without overwriting edits.
         try:
-            missing_content = []
+            seed_content = []
             for item in local_content:
                 key = item.get("key")
                 if key:
                     doc_ref = self.site_content_col.document(key)
-                    if not doc_ref.get().exists:
-                        content = {field: value for field, value in item.items() if field != "key"}
-                        missing_content.append((doc_ref, content))
-            if missing_content:
+                    snapshot = doc_ref.get()
+                    seed = {field: value for field, value in item.items() if field != "key"}
+                    if not snapshot.exists:
+                        seed_content.append((doc_ref, seed, False))
+                    else:
+                        merged, changed = self._merge_missing_seed_fields(
+                            snapshot.to_dict() or {}, seed
+                        )
+                        if changed:
+                            seed_content.append((doc_ref, merged, True))
+            if seed_content:
                 batch = self.db.batch()
-                for doc_ref, content in missing_content:
-                    batch.set(doc_ref, content)
+                for doc_ref, content, merge in seed_content:
+                    batch.set(doc_ref, content, merge=merge)
                 batch.commit()
         except Exception as e:
             logger.error(f"Failed to load Firestore site content: {e}")

@@ -78,7 +78,7 @@ class TestFirestoreStore(unittest.TestCase):
         mock_firestore_cls.assert_called_with(project="test-civicsense-lk", database="(default)")
 
     @patch("google.cloud.firestore.Client")
-    def test_firestore_seeds_missing_site_content_without_overwriting_existing(self, mock_firestore_cls):
+    def test_firestore_seeds_missing_content_and_backfills_missing_fields(self, mock_firestore_cls):
         mock_client = MagicMock()
         mock_firestore_cls.return_value = mock_client
         collections = {}
@@ -86,6 +86,10 @@ class TestFirestoreStore(unittest.TestCase):
 
         existing_ref = MagicMock()
         existing_ref.get.return_value.exists = True
+        existing_ref.get.return_value.to_dict.return_value = {
+            "title": "Keep database version",
+            "items": [{"title": "Edited item"}],
+        }
         missing_ref = MagicMock()
         missing_ref.get.return_value.exists = False
         site_content_col = collections.setdefault("site_content", MagicMock())
@@ -96,7 +100,11 @@ class TestFirestoreStore(unittest.TestCase):
         mock_batch = MagicMock()
         mock_client.batch.return_value = mock_batch
         seed_content = [
-            {"key": "existing", "title": "Keep database version"},
+            {
+                "key": "existing",
+                "title": "Seed title must not overwrite",
+                "items": [{"title": "Seed item must not overwrite", "description": "New field"}],
+            },
             {"key": "missing", "title": "Add new content"},
         ]
 
@@ -107,7 +115,18 @@ class TestFirestoreStore(unittest.TestCase):
         ):
             FirestoreIncidentStore(project_id="test-civicsense-lk")
 
-        mock_batch.set.assert_called_once_with(missing_ref, {"title": "Add new content"})
+        self.assertEqual(mock_batch.set.call_count, 2)
+        mock_batch.set.assert_any_call(
+            missing_ref, {"title": "Add new content"}, merge=False
+        )
+        mock_batch.set.assert_any_call(
+            existing_ref,
+            {
+                "title": "Keep database version",
+                "items": [{"title": "Edited item", "description": "New field"}],
+            },
+            merge=True,
+        )
         mock_batch.commit.assert_called_once()
 
     @patch("google.cloud.firestore.Client")
