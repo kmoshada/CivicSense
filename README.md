@@ -1,4 +1,4 @@
-# CivicSense 🇱🇰
+# CivicSense DEV Head 🇱🇰
 
 > **AI-Powered Sri Lankan Public Incident Reporting & Statutory Routing Platform**
 
