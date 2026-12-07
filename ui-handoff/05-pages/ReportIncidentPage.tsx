@@ -83,17 +83,17 @@ export const ReportIncidentPage: React.FC = () => {
 
   // Form State
   const [category, setCategory] = useState('Road Infrastructure');
-  const [notes, setNotes] = useState('Deep asphalt crater across lane 2. Acute hazard for two-wheelers.');
+  const [notes, setNotes] = useState('');
   const [isPrivate, setIsPrivate] = useState(false);
 
   // Phase 3 Location State
   const [incidentLocation, setIncidentLocation] = useState<IncidentLocation>({
-    latitude: 6.8912,
-    longitude: 79.8562,
-    road_name: 'Galle Road (Route A2)',
-    landmark: 'Near Bambalapitiya Junction, Colombo 04',
-    citizen_confirmed: true,
-    confirmation_timestamp: new Date().toISOString(),
+    latitude: 0,
+    longitude: 0,
+    road_name: '',
+    landmark: '',
+    citizen_confirmed: false,
+    confirmation_timestamp: undefined,
   });
 
   // Image Upload State
@@ -115,78 +115,6 @@ export const ReportIncidentPage: React.FC = () => {
   const [isCopied, setIsCopied] = useState(false);
   const [handoffSuccess, setHandoffSuccess] = useState(false);
   const [handoffRef, setHandoffRef] = useState<string>('');
-
-  // 1-Click Demo Presets for Testing Statutory Scenarios
-  const applyPreset = (type: 'pothole' | 'water_leak' | 'provincial' | 'demo_unverified') => {
-    setHandoffSuccess(false);
-    setAiAnalysis(null);
-    setAiError(null);
-    setIsAiApplied(false);
-    setSelectedImage(null);
-    setPreviewUrl(null);
-
-    let updatedLocation: IncidentLocation;
-    let newCategory = category;
-    let newIsPrivate = false;
-
-    if (type === 'pothole') {
-      newCategory = 'Road Infrastructure';
-      newIsPrivate = false;
-      setNotes('Deep asphalt crater across lane 2 on 4-lane national arterial highway.');
-      updatedLocation = {
-        latitude: 6.8912,
-        longitude: 79.8562,
-        road_name: 'Galle Road (Route A2)',
-        landmark: 'Near Bambalapitiya Junction, Colombo 04',
-        citizen_confirmed: true,
-        confirmation_timestamp: new Date().toISOString(),
-      };
-    } else if (type === 'water_leak') {
-      newCategory = 'Water & Sanitation';
-      newIsPrivate = true;
-      setNotes('PVC water pipe fractured inside domestic front garden, downstream of customer water meter.');
-      updatedLocation = {
-        latitude: 6.8344,
-        longitude: 79.8655,
-        road_name: 'No. 42/3, Temple Road',
-        landmark: 'Mount Lavinia Residential Compound',
-        citizen_confirmed: true,
-        confirmation_timestamp: new Date().toISOString(),
-      };
-    } else if (type === 'provincial') {
-      newCategory = 'Road Infrastructure';
-      newIsPrivate = false;
-      setNotes('Broken culvert edge on provincial link road connecting Nugegoda to Pagoda.');
-      updatedLocation = {
-        latitude: 6.8725,
-        longitude: 79.8980,
-        road_name: 'Pagoda Road (Route C105)',
-        landmark: 'Near Nugegoda Supermarket Junction',
-        citizen_confirmed: true,
-        confirmation_timestamp: new Date().toISOString(),
-      };
-    } else {
-      // Demo unverified council
-      newCategory = 'Road Infrastructure';
-      newIsPrivate = false;
-      setNotes('Broken road shoulder along local council lane.');
-      updatedLocation = {
-        latitude: 6.8520,
-        longitude: 79.8670,
-        road_name: 'Station Road Dehiwala',
-        landmark: 'Near Dehiwala Railway Station',
-        citizen_confirmed: true,
-        confirmation_timestamp: new Date().toISOString(),
-      };
-    }
-
-    setCategory(newCategory);
-    setIsPrivate(newIsPrivate);
-    setIncidentLocation(updatedLocation);
-
-    // Trigger statutory routing evaluation
-    handleEvaluateWithParams(newCategory, newIsPrivate, updatedLocation);
-  };
 
   // Image File Handling
   const handleFileSelection = (file: File) => {
@@ -399,51 +327,6 @@ export const ReportIncidentPage: React.FC = () => {
           Upload photo evidence, calibrate location coordinates, and run deterministic statutory department routing.
         </p>
       </div>
-
-      {/* Interactive Demonstration Presets Bar */}
-      <Card className="bg-slate-900 text-white border-0 shadow-lg">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center space-x-2 text-teal-400 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-4 h-4" />
-              <span>Statutory Jurisdiction Test Scenarios</span>
-            </div>
-            <p className="text-xs text-slate-300 mt-1">
-              Select a benchmark case study to test deterministic routing logic:
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => applyPreset('pothole')}
-              className="text-xs px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 font-semibold transition flex items-center space-x-1.5 shadow-sm"
-            >
-              <Landmark className="w-3.5 h-3.5 text-brand-200" />
-              <span>Galle Rd (A2) ➜ RDA</span>
-            </button>
-            <button
-              onClick={() => applyPreset('provincial')}
-              className="text-xs px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 font-semibold transition flex items-center space-x-1.5 shadow-sm"
-            >
-              <Compass className="w-3.5 h-3.5 text-sky-200" />
-              <span>Pagoda Rd (C) ➜ WPRDA</span>
-            </button>
-            <button
-              onClick={() => applyPreset('water_leak')}
-              className="text-xs px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 font-semibold transition flex items-center space-x-1.5 shadow-sm"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-purple-200" />
-              <span>Domestic Leak ➜ Private Case</span>
-            </button>
-            <button
-              onClick={() => applyPreset('demo_unverified')}
-              className="text-xs px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 font-semibold transition flex items-center space-x-1.5 shadow-sm"
-            >
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-200" />
-              <span>Station Rd ➜ Unverified Demo</span>
-            </button>
-          </div>
-        </div>
-      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Image Upload, Location Picker & Form (6 cols) */}

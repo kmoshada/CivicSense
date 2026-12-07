@@ -133,7 +133,6 @@ export interface Department {
   verification_status?: 'verified' | 'unverified';
   source_url?: string;
   response_sla_hours?: number;
-  active_cases?: number;
 }
 
 export interface AuthorityRoutingResult {

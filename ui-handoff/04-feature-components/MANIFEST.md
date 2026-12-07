@@ -15,7 +15,7 @@ Interactive domain UI modules under `frontend/src/components/` powering the 5-ph
 ## 2. `LocationPicker`
 - **Snapshot**: `LocationPicker.tsx`
 - **Original Path**: `frontend/src/components/LocationPicker.tsx`
-- **Purpose**: Interactive Leaflet + OpenStreetMap pin picker with browser HTML5 geolocation, Sri Lanka preset corridors (RDA/CMC/NWSDB), road/landmark inputs, coordinate entry, and explicit citizen location confirmation gate.
+- **Purpose**: Interactive Leaflet + OpenStreetMap pin picker with browser HTML5 geolocation, road/landmark inputs, coordinate entry, and explicit citizen location confirmation gate.
 - **Files Included / Imported**:
   - `frontend/src/components/ui/Button.tsx` (`Button`)
   - `frontend/src/components/ui/Input.tsx` (`Input`)

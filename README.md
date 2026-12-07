@@ -159,7 +159,7 @@ In Phase 3, CivicSense introduces an interactive citizen-in-the-loop location ca
    - **Public Distribution Mains** ➜ **National Water Supply & Drainage Board (NWSDB)** per NWSDB Act No. 2 of 1974.
    - **Domestic Post-Meter Plumbing** ➜ Flagged as `personal_case`; government dispatch is blocked; citizen receives guidance on domestic stopcock shutoff and private plumbing repair.
 5. **Unverified Contact Safeguarding**:
-   - Demonstration records (e.g. `dmlmc_demo`) are flagged as `unverified`.
+   - Unverified department records are flagged and require manual review.
    - Contact details are withheld from automated transmission to prevent misdirection.
 
 ---
@@ -179,7 +179,7 @@ Powered by the official Google Gen AI Python SDK (`google-genai`) using models s
 ```http
 GET /api/v1/site-content/{content_key}
 ```
-- Returns a public content document from the Firestore `site_content` collection (for example `faqs`, `report_presets`, or `emergency_guidance`).
+- Returns a public content document from the Firestore `site_content` collection (for example `faqs` or `emergency_guidance`).
 - JSON files in `data/` provide initial seed documents only. At startup, missing documents and fields are added to Firestore; existing database values are preserved.
 
 ### 1. Deterministic Department Routing Endpoint
@@ -300,7 +300,7 @@ CivicSense/
 │   └── .env
 │
 ├── data/
-│   ├── departments.json          # Authoritative departments (RDA, WPRDA, CMC, NWSDB, CEB, DMC, Police, Demo)
+│   ├── departments.json          # Authoritative departments (RDA, WPRDA, CMC, NWSDB, CEB, DMC, Police)
 │   └── routing_rules.json        # Statutory rules with priorities, patterns & legislative acts
 │
 ├── docs/
@@ -308,7 +308,7 @@ CivicSense/
 │
 ├── tests/
 │   ├── test_backend.py              # Core backend integration tests (6 tests)
-│   ├── test_image_analysis.py       # Gemini multimodal vision mock tests (8 tests)
+│   ├── test_image_analysis.py       # Gemini multimodal analysis tests
 │   ├── test_routing_engine.py       # Deterministic routing engine test suite (12 tests)
 │   ├── test_complaint_generator.py  # Multilingual complaint generation & security tests (10 tests)
 │   ├── test_email_service.py        # Gmail OAuth, security, Unicode & dispatch tests (19 tests)
@@ -327,8 +327,8 @@ CivicSense/
 CivicSense requires Google Cloud Firestore for all non-test backend runs. Automated tests use an in-memory store when `ENVIRONMENT=test`; the application does not silently fall back to local memory.
 
 ### Storage Modes
-- **Cloud Firestore**: Set `USE_FIRESTORE=true` in `backend/.env`. Connect using Google Application Default Credentials (ADC) or the configured service identity.
-- **Local Firebase Emulator**: Set `FIRESTORE_EMULATOR_HOST=localhost:8080` and configure a Firestore project ID.
+- **Cloud Firestore**: Set `USE_FIRESTORE=true` and `GOOGLE_APPLICATION_CREDENTIALS` in `backend/.env` to the path of a service-account JSON file. The backend does not fall back to Application Default Credentials (ADC).
+- **Local Firebase Emulator**: Set `FIRESTORE_EMULATOR_HOST=localhost:8080`; the backend still requires a service-account JSON file.
 - **Automated tests**: The test configuration sets `ENVIRONMENT=test`, which selects the in-memory test store.
 
 ### Environment Configuration (`backend/.env`)
@@ -336,7 +336,9 @@ CivicSense requires Google Cloud Firestore for all non-test backend runs. Automa
 # Database Storage (required outside tests)
 USE_FIRESTORE=true
 ENVIRONMENT=development
-FIRESTORE_PROJECT_ID=civicsense-lk
+GOOGLE_APPLICATION_CREDENTIALS=/absolute/path/to/service-account.json
+# Optional; defaults to project_id in the service-account JSON.
+FIRESTORE_PROJECT_ID=
 FIRESTORE_DATABASE_ID=(default)
 # FIRESTORE_EMULATOR_HOST=localhost:8080
 ```
@@ -422,7 +424,7 @@ gcloud run deploy civicsense-backend \
   --concurrency 80 \
   --memory 512Mi \
   --cpu 1 \
-  --set-env-vars ENVIRONMENT=production,USE_FIRESTORE=true,FIRESTORE_PROJECT_ID=<PROJECT_ID>,SEED_SAMPLE_DATA=false,REQUIRE_FIREBASE_AUTH=true,ALLOWED_ORIGINS=https://<FRONTEND_CLOUD_RUN_URL>,GOOGLE_REDIRECT_URI=https://<BACKEND_CLOUD_RUN_URL>/api/v1/email/oauth/callback \
+  --set-env-vars ENVIRONMENT=production,USE_FIRESTORE=true,FIRESTORE_PROJECT_ID=<PROJECT_ID>,REQUIRE_FIREBASE_AUTH=true,ALLOWED_ORIGINS=https://<FRONTEND_CLOUD_RUN_URL>,GOOGLE_REDIRECT_URI=https://<BACKEND_CLOUD_RUN_URL>/api/v1/email/oauth/callback \
   --set-secrets GEMINI_API_KEY=gemini-api-key:latest,GOOGLE_CLIENT_ID=google-client-id:latest,GOOGLE_CLIENT_SECRET=google-oauth-secret:latest,GOOGLE_OAUTH_TOKEN_ENCRYPTION_KEY=fernet-encryption-key:latest
 ```
 

@@ -214,24 +214,5 @@
       "electricity post"
     ],
     "match_without_pattern": false
-  },
-  {
-    "id": "RULE_DEMO_UNVERIFIED_COUNCIL",
-    "incident_category": "road_damage",
-    "jurisdiction_type": "unverified_demo",
-    "jurisdiction_identifier": "DEMO_COUNCIL",
-    "department_id": "dmlmc_demo",
-    "priority": 40,
-    "verification_status": "unverified",
-    "source_url": "https://example.lk/unverified-demo-record",
-    "statutory_act": "Demonstration Local Authority Rule (Unverified Contact Safeguard)",
-    "description": "Demonstration rule targeting unverified department records to test safe routing without official contact dispatch.",
-    "match_patterns": [
-      "dehiwala",
-      "mount lavinia",
-      "ratmalana local by-road",
-      "station road dehiwala"
-    ],
-    "match_without_pattern": false
   }
 ]

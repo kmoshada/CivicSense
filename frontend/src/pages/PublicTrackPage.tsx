@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
+import axios from 'axios';
 import {
   Search,
   CheckCircle2,
@@ -22,7 +23,7 @@ import {
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
-import { CivicApi, IncidentReport } from '../services/api';
+import { CivicApi, IncidentReport, formatApiError } from '../services/api';
 
 export const PublicTrackPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -31,64 +32,38 @@ export const PublicTrackPage: React.FC = () => {
   const [incident, setIncident] = useState<IncidentReport | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [searched, setSearched] = useState(false);
-  const [allIncidents, setAllIncidents] = useState<IncidentReport[]>([]);
+  const [searchError, setSearchError] = useState<string | null>(null);
 
-  useEffect(() => {
-    // Load sample incidents for quick-test chips
-    CivicApi.getIncidents()
-      .then((data) => {
-        setAllIncidents(data || []);
-        if (initialQuery && data && data.length > 0) {
-          handleSearchWithQuery(initialQuery, data);
-        }
-      })
-      .catch((err) => {
-        console.warn('Could not load incidents registry for tracker:', err);
-      });
-  }, []);
-
-  const handleSearchWithQuery = async (refCode: string, dataset: IncidentReport[]) => {
+  const handleSearchWithQuery = useCallback(async (refCode: string) => {
     const cleanRef = refCode.trim().toLowerCase();
     if (!cleanRef) return;
     setIsLoading(true);
     setSearched(true);
+    setSearchError(null);
+    setIncident(null);
 
-    // 1. Try local cache from fetched incidents
-    const match = dataset.find(
-      (inc) =>
-        (inc.reference_id && inc.reference_id.toLowerCase() === cleanRef) ||
-        (inc.id && inc.id.toLowerCase() === cleanRef) ||
-        (inc.title && inc.title.toLowerCase().includes(cleanRef))
-    );
-
-    if (match) {
-      setIncident(match);
-      setIsLoading(false);
-      return;
-    }
-
-    // 2. Query civic database directly if not in cached batch
     try {
-      const direct = await CivicApi.getIncident(cleanRef);
-      setIncident(direct || null);
-    } catch {
-      setIncident(null);
+      setIncident(await CivicApi.getIncident(cleanRef));
+    } catch (error: unknown) {
+      if (!axios.isAxiosError(error) || error.response?.status !== 404) {
+        setSearchError(formatApiError(error));
+      }
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (initialQuery.trim()) {
+      void handleSearchWithQuery(initialQuery);
+    }
+  }, [initialQuery, handleSearchWithQuery]);
 
   const onSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!query.trim()) return;
     setSearchParams({ ref: query.trim() });
-    handleSearchWithQuery(query.trim(), allIncidents);
-  };
-
-  const selectSample = (refCode: string) => {
-    setQuery(refCode);
-    setSearchParams({ ref: refCode });
-    handleSearchWithQuery(refCode, allIncidents);
+    void handleSearchWithQuery(query.trim());
   };
 
   // Mask citizen contact info for public view
@@ -177,28 +152,19 @@ export const PublicTrackPage: React.FC = () => {
             </Button>
           </form>
 
-          {/* Quick sample buttons if available */}
-          {allIncidents.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 pt-2 text-[11px] text-slate-500">
-              <span className="font-medium text-slate-700">Recent Incident Reports:</span>
-              {allIncidents.slice(0, 3).map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => selectSample(item.reference_id || item.id)}
-                  className="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-[10px] transition"
-                >
-                  {item.reference_id || item.id}
-                </button>
-              ))}
-            </div>
-          )}
         </CardContent>
       </Card>
 
       {/* Results View */}
       {searched && (
         <div className="space-y-6 animate-fade-in">
-          {incident ? (
+          {searchError ? (
+            <Card role="alert" className="border border-red-200 bg-red-50/50 p-8 text-center space-y-3">
+              <AlertTriangle className="w-8 h-8 text-red-500 mx-auto" />
+              <h3 className="text-base font-bold text-red-900">Unable to Track Report</h3>
+              <p className="text-xs text-red-700 max-w-md mx-auto">{searchError}</p>
+            </Card>
+          ) : incident ? (
             <Card className="border border-slate-200 shadow-md overflow-hidden">
               {/* Header Banner */}
               <div className="bg-sky-50 text-slate-900 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-sky-100">

@@ -11,6 +11,7 @@ from google.oauth2 import id_token
 from pydantic import BaseModel
 
 from app.database.paths import is_truthy_env
+from app.google_credentials import get_service_account_credentials
 
 logger = logging.getLogger("civicsense.auth")
 
@@ -21,16 +22,11 @@ _CURRENT_TOKEN_PAYLOAD: contextvars.ContextVar[Optional[dict]] = contextvars.Con
 
 
 def _firebase_audience() -> Optional[str]:
-    for var in (
-        "FIREBASE_PROJECT_ID",
-        "FIRESTORE_PROJECT_ID",
-        "GOOGLE_CLOUD_PROJECT",
-        "VITE_FIREBASE_PROJECT_ID",
-    ):
+    for var in ("FIREBASE_PROJECT_ID", "FIRESTORE_PROJECT_ID"):
         val = os.getenv(var, "").strip()
         if val:
             return val
-    return None
+    return get_service_account_credentials().project_id
 
 
 def _extract_email_from_token(authorization: Optional[str]) -> Optional[str]:

@@ -7,7 +7,6 @@ import {
   Info,
   Navigation,
   Loader2,
-  Compass,
   Map as MapIcon,
   HelpCircle
 } from 'lucide-react';
@@ -22,42 +21,6 @@ interface LocationPickerProps {
   onChange: (location: IncidentLocation) => void;
   disabled?: boolean;
 }
-
-// Preset demonstration locations across Sri Lankan road hierarchy
-const SRI_LANKA_PRESETS = [
-  {
-    name: 'Galle Road (Route A2) — Bambalapitiya',
-    type: 'National Highway (RDA)',
-    lat: 6.8912,
-    lng: 79.8562,
-    road: 'Galle Road (Route A2)',
-    landmark: 'Near Bambalapitiya Junction, Colombo 04',
-  },
-  {
-    name: 'Flower Road — Cinnamon Gardens',
-    type: 'Municipal By-Road (CMC)',
-    lat: 6.9080,
-    lng: 79.8640,
-    road: 'Flower Road',
-    landmark: 'Opposite Public Library, Colombo 07',
-  },
-  {
-    name: 'Pagoda Road — Nugegoda',
-    type: 'Provincial Road (WPRDA)',
-    lat: 6.8725,
-    lng: 79.8980,
-    road: 'Pagoda Road (Route C105)',
-    landmark: 'Near Nugegoda Supermarket Junction',
-  },
-  {
-    name: 'Station Road — Dehiwala',
-    type: 'Demonstration Council (Demo Unverified)',
-    lat: 6.8520,
-    lng: 79.8670,
-    road: 'Station Road Dehiwala',
-    landmark: 'Near Dehiwala Railway Station',
-  },
-];
 
 export const LocationPicker: React.FC<LocationPickerProps> = ({
   value,
@@ -258,30 +221,6 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
     );
   };
 
-  // Apply Demonstration Preset
-  const handleApplyPreset = (preset: (typeof SRI_LANKA_PRESETS)[0]) => {
-    setGeoError(null);
-    setAccuracy(null);
-    setRoadName(preset.road);
-    setLandmark(preset.landmark);
-    setManualLat(preset.lat.toString());
-    setManualLng(preset.lng.toString());
-
-    if (mapInstanceRef.current && markerRef.current) {
-      mapInstanceRef.current.setView([preset.lat, preset.lng], 16);
-      markerRef.current.setLatLng([preset.lat, preset.lng]);
-    }
-
-    onChange({
-      latitude: preset.lat,
-      longitude: preset.lng,
-      road_name: preset.road,
-      landmark: preset.landmark,
-      citizen_confirmed: true, // Preset calibrated
-      confirmation_timestamp: new Date().toISOString(),
-    });
-  };
-
   // Manual Coordinates Change Handler
   const handleManualCoordUpdate = (newLatStr: string, newLngStr: string) => {
     setManualLat(newLatStr);
@@ -400,37 +339,6 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
               [{value.latitude.toFixed(4)}, {value.longitude.toFixed(4)}]
             </span>
           </div>
-        </div>
-      </div>
-
-      {/* Demonstration Location Presets */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-          <span className="flex items-center space-x-1">
-            <Compass className="w-3.5 h-3.5 text-brand-600" />
-            <span>Sri Lanka Statutory Road Presets (1-Click Test):</span>
-          </span>
-          <span className="text-[11px] text-slate-400">Class A, C & Municipal</span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-          {SRI_LANKA_PRESETS.map((preset, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => handleApplyPreset(preset)}
-              className="text-left text-xs p-2 rounded-lg border border-slate-200 bg-white hover:border-brand-500 hover:bg-brand-50/40 transition flex items-start justify-between group"
-            >
-              <div className="truncate pr-2">
-                <p className="font-medium text-slate-800 truncate group-hover:text-brand-700">
-                  {preset.name}
-                </p>
-                <p className="text-[10px] text-slate-500 truncate">{preset.landmark}</p>
-              </div>
-              <span className="text-[10px] font-semibold text-brand-600 bg-brand-50 px-1.5 py-0.5 rounded border border-brand-200 flex-shrink-0">
-                {preset.type.split(' ')[0]}
-              </span>
-            </button>
-          ))}
         </div>
       </div>
 

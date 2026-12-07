@@ -7,7 +7,6 @@ import {
   Info,
   Navigation,
   Loader2,
-  Compass,
   Map as MapIcon,
   HelpCircle
 } from 'lucide-react';
@@ -17,25 +16,11 @@ import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 import { useToast } from '../contexts/ToastContext';
 import { IncidentLocation } from '../services/api';
-import { useSiteContent } from '../hooks/useSiteContent';
 
 interface LocationPickerProps {
   value: IncidentLocation;
   onChange: (location: IncidentLocation) => void;
   disabled?: boolean;
-}
-
-interface LocationPreset {
-  name: string;
-  type: string;
-  lat: number;
-  lng: number;
-  road: string;
-  landmark: string;
-}
-
-interface LocationPresetContent {
-  items: LocationPreset[];
 }
 
 export const LocationPicker: React.FC<LocationPickerProps> = ({
@@ -51,14 +36,16 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
   const [geoError, setGeoError] = useState<string | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const { toast } = useToast();
-  const { content: presets, loading: presetsLoading, error: presetsError } =
-    useSiteContent<LocationPresetContent>('location_presets');
+  const valueRef = useRef(value);
+  const setMapLocationRef = useRef<(latitude: number, longitude: number) => void>(() => undefined);
+  valueRef.current = value;
 
   // Local editable form fields
   const [roadName, setRoadName] = useState(value.road_name || '');
   const [landmark, setLandmark] = useState(value.landmark || '');
-  const [manualLat, setManualLat] = useState(value.latitude.toString());
-  const [manualLng, setManualLng] = useState(value.longitude.toString());
+  const hasInitialCoordinates = value.latitude !== 0 || value.longitude !== 0;
+  const [manualLat, setManualLat] = useState(hasInitialCoordinates ? value.latitude.toString() : '');
+  const [manualLng, setManualLng] = useState(hasInitialCoordinates ? value.longitude.toString() : '');
 
   // Custom DivIcon for Leaflet to prevent bundler 404 image errors
   const createCustomPin = (isConfirmed: boolean) => {
@@ -105,12 +92,13 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
 
-    const initialLat = value.latitude;
-    const initialLng = value.longitude;
+    const hasCoordinates = value.latitude !== 0 || value.longitude !== 0;
+    const initialLat = hasCoordinates ? value.latitude : 7.8731;
+    const initialLng = hasCoordinates ? value.longitude : 80.7718;
 
     const map = L.map(mapContainerRef.current, {
       center: [initialLat, initialLng],
-      zoom: 15,
+      zoom: hasCoordinates ? 15 : 7,
       zoomControl: true,
       attributionControl: true,
     });
@@ -120,64 +108,89 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
       attribution: '&copy; OpenStreetMap contributors | CivicSense 🇱🇰',
     }).addTo(map);
 
-    const marker = L.marker([initialLat, initialLng], {
-      draggable: !disabled,
-      icon: createCustomPin(value.citizen_confirmed),
-    }).addTo(map);
-
-    // Marker drag event
-    marker.on('dragend', () => {
-      const pos = marker.getLatLng();
-      const updatedLat = parseFloat(pos.lat.toFixed(6));
-      const updatedLng = parseFloat(pos.lng.toFixed(6));
-      setManualLat(updatedLat.toString());
-      setManualLng(updatedLng.toString());
-      onChange({
-        ...value,
-        latitude: updatedLat,
-        longitude: updatedLng,
-        citizen_confirmed: false, // Reset confirmation on drag
+    const applyCoordinates = (latitude: number, longitude: number) => {
+      const nextValue = {
+        ...valueRef.current,
+        latitude,
+        longitude,
+        citizen_confirmed: false,
         confirmation_timestamp: undefined,
+      };
+      valueRef.current = nextValue;
+      setManualLat(latitude.toString());
+      setManualLng(longitude.toString());
+      onChange(nextValue);
+    };
+
+    const bindMarker = (marker: L.Marker) => {
+      marker.on('dragend', () => {
+        const pos = marker.getLatLng();
+        applyCoordinates(
+          parseFloat(pos.lat.toFixed(6)),
+          parseFloat(pos.lng.toFixed(6))
+        );
       });
-    });
+    };
+
+    const setMapLocation = (latitude: number, longitude: number) => {
+      let marker = markerRef.current;
+      if (!marker) {
+        marker = L.marker([latitude, longitude], {
+          draggable: !disabled,
+          icon: createCustomPin(false),
+        }).addTo(map);
+        markerRef.current = marker;
+        bindMarker(marker);
+      } else {
+        marker.setLatLng([latitude, longitude]);
+      }
+      map.panTo([latitude, longitude]);
+      applyCoordinates(latitude, longitude);
+    };
+
+    if (hasCoordinates) {
+      const marker = L.marker([initialLat, initialLng], {
+        draggable: !disabled,
+        icon: createCustomPin(value.citizen_confirmed),
+      }).addTo(map);
+      markerRef.current = marker;
+      bindMarker(marker);
+    }
+
+    setMapLocationRef.current = setMapLocation;
 
     // Map click event
     map.on('click', (e: L.LeafletMouseEvent) => {
       if (disabled) return;
       const clickedLat = parseFloat(e.latlng.lat.toFixed(6));
       const clickedLng = parseFloat(e.latlng.lng.toFixed(6));
-      marker.setLatLng([clickedLat, clickedLng]);
-      setManualLat(clickedLat.toString());
-      setManualLng(clickedLng.toString());
-      onChange({
-        ...value,
-        latitude: clickedLat,
-        longitude: clickedLng,
-        citizen_confirmed: false, // Reset confirmation on click
-        confirmation_timestamp: undefined,
-      });
+      setMapLocation(clickedLat, clickedLng);
     });
 
     mapInstanceRef.current = map;
-    markerRef.current = marker;
 
     return () => {
       map.remove();
       mapInstanceRef.current = null;
+      markerRef.current = null;
+      setMapLocationRef.current = () => undefined;
     };
   }, []);
 
   // Sync external value changes to map marker
   useEffect(() => {
-    if (markerRef.current) {
-      markerRef.current.setLatLng([value.latitude, value.longitude]);
-      markerRef.current.setIcon(createCustomPin(value.citizen_confirmed));
-    }
-    if (mapInstanceRef.current) {
+    const hasCoordinates = value.latitude !== 0 || value.longitude !== 0;
+    if (hasCoordinates && mapInstanceRef.current) {
+      markerRef.current?.setLatLng([value.latitude, value.longitude]);
+      markerRef.current?.setIcon(createCustomPin(value.citizen_confirmed));
       mapInstanceRef.current.panTo([value.latitude, value.longitude]);
+    } else if (!hasCoordinates) {
+      markerRef.current?.remove();
+      markerRef.current = null;
+      mapInstanceRef.current?.setView([7.8731, 80.7718], 7);
     }
-    setManualLat(value.latitude.toString());
-    setManualLng(value.longitude.toString());
+    setManualLat(hasCoordinates ? value.latitude.toString() : '');
+    setManualLng(hasCoordinates ? value.longitude.toString() : '');
     setRoadName(value.road_name || '');
     setLandmark(value.landmark || '');
   }, [value.latitude, value.longitude, value.citizen_confirmed]);
@@ -200,24 +213,14 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
         const acc = Math.round(position.coords.accuracy);
         setAccuracy(acc);
 
-        setManualLat(lat.toString());
-        setManualLng(lng.toString());
         toast.info(`Acquired GPS position (±${acc}m). Please confirm location below.`, {
           title: 'GPS Coordinates'
         });
 
-        if (mapInstanceRef.current && markerRef.current) {
+        if (mapInstanceRef.current) {
           mapInstanceRef.current.setView([lat, lng], 17);
-          markerRef.current.setLatLng([lat, lng]);
         }
-
-        onChange({
-          ...value,
-          latitude: lat,
-          longitude: lng,
-          citizen_confirmed: false, // Never auto-confirm GPS
-          confirmation_timestamp: undefined,
-        });
+        setMapLocationRef.current(lat, lng);
       },
       (error) => {
         setIsLocating(false);
@@ -244,30 +247,6 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
     );
   };
 
-  // Apply Demonstration Preset
-  const handleApplyPreset = (preset: LocationPreset) => {
-    setGeoError(null);
-    setAccuracy(null);
-    setRoadName(preset.road);
-    setLandmark(preset.landmark);
-    setManualLat(preset.lat.toString());
-    setManualLng(preset.lng.toString());
-
-    if (mapInstanceRef.current && markerRef.current) {
-      mapInstanceRef.current.setView([preset.lat, preset.lng], 16);
-      markerRef.current.setLatLng([preset.lat, preset.lng]);
-    }
-
-    onChange({
-      latitude: preset.lat,
-      longitude: preset.lng,
-      road_name: preset.road,
-      landmark: preset.landmark,
-      citizen_confirmed: true, // Preset calibrated
-      confirmation_timestamp: new Date().toISOString(),
-    });
-  };
-
   // Manual Coordinates Change Handler
   const handleManualCoordUpdate = (newLatStr: string, newLngStr: string) => {
     setManualLat(newLatStr);
@@ -278,15 +257,8 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
     if (!isNaN(parsedLat) && !isNaN(parsedLng) && parsedLat >= -90 && parsedLat <= 90 && parsedLng >= -180 && parsedLng <= 180) {
       if (mapInstanceRef.current && markerRef.current) {
         mapInstanceRef.current.panTo([parsedLat, parsedLng]);
-        markerRef.current.setLatLng([parsedLat, parsedLng]);
       }
-      onChange({
-        ...value,
-        latitude: parsedLat,
-        longitude: parsedLng,
-        citizen_confirmed: false,
-        confirmation_timestamp: undefined,
-      });
+      setMapLocationRef.current(parsedLat, parsedLng);
     }
   };
 
@@ -303,6 +275,12 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
 
   // Explicit Citizen Confirmation Toggle
   const handleConfirmLocation = () => {
+    if (value.latitude === 0 && value.longitude === 0) {
+      const message = 'Select a location on the map or use GPS before confirming.';
+      setGeoError(message);
+      toast.error(message, { title: 'Location Required' });
+      return;
+    }
     toast.success(`Location calibrated: ${roadName || 'Road Reserve'} [${value.latitude.toFixed(4)}°N, ${value.longitude.toFixed(4)}°E]`, {
       title: 'Location Calibrated'
     });
@@ -383,45 +361,18 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
           <div className="bg-slate-900/85 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg text-[11px] flex items-center justify-between shadow-md">
             <span className="flex items-center space-x-1.5">
               <Navigation className="w-3.5 h-3.5 text-teal-400" />
-              <span>Drag marker or click road carriageway to set exact incident spot</span>
-            </span>
-            <span className="font-mono text-slate-300 hidden md:inline">
-              [{value.latitude.toFixed(4)}, {value.longitude.toFixed(4)}]
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Saved Location Presets */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-          <span className="flex items-center space-x-1">
-            <Compass className="w-3.5 h-3.5 text-brand-600" />
-            <span>Saved location presets:</span>
-          </span>
-        </div>
-        {presetsLoading && <p className="text-xs text-slate-500">Loading location presets...</p>}
-        {presetsError && <p role="alert" className="text-xs text-red-700">{presetsError}</p>}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-          {(presets?.items ?? []).map((preset) => (
-            <button
-              key={preset.name}
-              type="button"
-              onClick={() => handleApplyPreset(preset)}
-              disabled={disabled}
-              className="text-left text-xs p-2 rounded-lg border border-slate-200 bg-white hover:border-brand-500 hover:bg-brand-50/40 transition flex items-start justify-between group"
-            >
-              <div className="truncate pr-2">
-                <p className="font-medium text-slate-800 truncate group-hover:text-brand-700">
-                  {preset.name}
-                </p>
-                <p className="text-[10px] text-slate-500 truncate">{preset.landmark}</p>
-              </div>
-              <span className="text-[10px] font-semibold text-brand-600 bg-brand-50 px-1.5 py-0.5 rounded border border-brand-200 flex-shrink-0">
-                {preset.type.split(' ')[0]}
+              <span>
+                {value.latitude === 0 && value.longitude === 0
+                  ? 'Click the map or use GPS to select the incident location'
+                  : 'Drag marker or click road carriageway to set exact incident spot'}
               </span>
-            </button>
-          ))}
+            </span>
+            {(value.latitude !== 0 || value.longitude !== 0) && (
+              <span className="font-mono text-slate-300 hidden md:inline">
+                [{value.latitude.toFixed(4)}, {value.longitude.toFixed(4)}]
+              </span>
+            )}
+          </div>
         </div>
       </div>
 

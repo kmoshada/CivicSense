@@ -128,11 +128,6 @@ export const DepartmentsPage: React.FC = () => {
                   </div>
                 </CardContent>
               </div>
-
-              <div className="p-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 bg-slate-50/50 rounded-b-2xl">
-                <span>Active Triage Cases:</span>
-                <span className="font-bold text-slate-800 font-mono">{dept.active_cases}</span>
-              </div>
             </Card>
           ))}
         </div>

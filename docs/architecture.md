@@ -56,7 +56,7 @@ Sri Lanka's road infrastructure is legally demarcated across three distinct admi
 
 ### 4. Unverified Contact Safeguarding Principle
 
-- Any department marked with `verification_status: "unverified"` (such as demonstration local authority records like `dmlmc_demo`) is prohibited from receiving automated dispatches.
+- Any department marked with `verification_status: "unverified"` is prohibited from receiving automated dispatches.
 - Contact emails and phone numbers are withheld from public dispatch until verified by a civic triage officer.
 - Responses for unverified authorities always set `requires_manual_review: true` and `verification_status: "unverified"`.
 
@@ -206,7 +206,7 @@ CivicSense provides direct, verified complaint transmission to public authoritie
 ### 2. Statutory Verified Recipient Enforcement
 - Recipient email addresses are resolved strictly from the Firestore `departments` collection on the backend.
 - The target department must have `verification_status: "verified"`.
-- Requests targeting unverified entities (e.g. `dmlmc_demo`), unrouted incidents, or incidents flagged with `requires_manual_review: true` are rejected with HTTP 422 Unprocessable Entity.
+- Requests targeting unverified entities, unrouted incidents, or incidents flagged with `requires_manual_review: true` are rejected with HTTP 422 Unprocessable Entity.
 - Citizens cannot supply arbitrary target email addresses via API parameters.
 
 ### 3. Submission State Machine & Accurate Status Tracking
@@ -220,7 +220,7 @@ CivicSense provides direct, verified complaint transmission to public authoritie
 ### 4. Development Mode Fallback
 When `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_SECRET` are omitted:
 - Backend reports `configured: false` with clear configuration guidance.
-- Frontend shows Gmail as disconnected, allows full email preview with sample metadata, and disables the Send button with an informational dialog.
+- Frontend shows Gmail as disconnected, allows previewing the complaint's actual recipient and content, and disables the Send button with an informational dialog.
 - No simulated success or fake email transmissions are permitted in production or dev mode.
 
 ---
@@ -258,7 +258,7 @@ When `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_SECRET` are omitted:
 |---|---|---|---|
 | `departments` | `{departmentId}` (e.g. `rda`, `nwsdb`, `cmc`) | Authoritative department ledger | Publicly readable for civic transparency. Disallow all client writes. Auto-seeded from `data/departments.json`. |
 | `routing_rules` | `{ruleId}` | Statutory criteria & legislative reference acts | Publicly readable. Disallow all client writes. Auto-seeded from `data/routing_rules.json`. |
-| `site_content` | `{contentKey}` | Public UI copy, FAQs, report presets, guidance, and complaint templates | Served through the backend site-content API; JSON seed documents add missing records/fields without overwriting existing Firestore values. |
+| `site_content` | `{contentKey}` | Public UI copy, FAQs, incident categories, guidance, and complaint templates | Served through the backend site-content API; JSON seed documents add missing records/fields without overwriting existing Firestore values. |
 | `incidents` | `{incidentId}` | Public civic incident reports | Publicly readable. Authenticated creation (`request.auth != null`), creator-only updates (`isOwner`). Client delete disabled. |
 | `complaints` | `{complaintId}` | Multilingual complaint drafts & correspondence | Owner-only read, create, and update (`isOwner`). Enforces schema validation and immutability of `user_id` and `generation_timestamp`. |
 | `complaint_submissions` | `{submissionId}` | Official dispatch and Gmail tracking records | Submitter-only read (`isOwner`). Disallow all client writes (managed strictly by backend service). |

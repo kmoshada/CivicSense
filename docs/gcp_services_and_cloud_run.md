@@ -9,7 +9,7 @@
 
 | # | Product / Service | Status in Codebase | Key Files & Modules | SDK / Dependency | Role in CivicSense |
 |---|---|---|---|---|---|
-| **1** | **Google Cloud Firestore** | **Implemented** *(mandatory in `ENVIRONMENT=production`; opt-in in dev)* | `backend/app/database/firestore_store.py`<br>`backend/app/database/store.py`<br>`firestore.rules`<br>`firebase.json` | `google-cloud-firestore>=2.34.1` | Persistent NoSQL document store for `departments`, `routing_rules`, `incidents`, `complaints`, `complaint_submissions`, `user_tokens`, `oauth_states`, `rate_limits`, and `audit_logs`. Uses Cloud Run Application Default Credentials (ADC) or explicit `FIRESTORE_PROJECT_ID`. |
+| **1** | **Google Cloud Firestore** | **Implemented** *(required for non-test backend runs)* | `backend/app/database/firestore_store.py`<br>`backend/app/database/store.py`<br>`firestore.rules`<br>`firebase.json` | `google-cloud-firestore>=2.34.1` | Persistent NoSQL document store for `departments`, `routing_rules`, `incidents`, `complaints`, `complaint_submissions`, `user_tokens`, `oauth_states`, `rate_limits`, and `audit_logs`. Authenticates only with the service-account JSON file configured by `GOOGLE_APPLICATION_CREDENTIALS`; project ID defaults to the key's `project_id`, with optional `FIRESTORE_PROJECT_ID` override. |
 | **2** | **Google Gemini API** *(Google Gen AI)* | **Implemented** *(requires `GEMINI_API_KEY`)* | `backend/app/ai/image_analyzer.py`<br>`backend/app/ai/complaint_generator.py`<br>`backend/app/ai/gemini_client.py` | `google-genai>=3.6.1` | - **Multimodal Vision**: Inspects uploaded incident images (`gemini-2.5-flash` default) to describe visible evidence and assess `public` vs `personal` vs `uncertain` boundaries.<br>- **Trilingual Drafting**: Generates formal Sri Lankan administrative complaints in English (`en`), Sinhala (`si`), and Tamil (`ta`). |
 | **3** | **Google OAuth 2.0** *(Google Identity)* | **Implemented** *(requires `GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET`)* | `backend/app/services/email_service.py`<br>`backend/app/api/endpoints.py` | `google-auth-oauthlib>=1.5.0`<br>`cryptography>=42.0.0`<br>`httpx>=0.29.0` | Authorizes citizen Gmail access (`gmail.send`, `userinfo.email`, `openid`), validates transactional single-use CSRF `state` tokens, and encrypts OAuth tokens at rest with Fernet (`GOOGLE_OAUTH_TOKEN_ENCRYPTION_KEY`). |
 | **4** | **Gmail API** *(Google Workspace)* | **Implemented** *(requires OAuth consent)* | `backend/app/services/email_service.py` | `google-api-python-client>=2.202.0` | Dispatches citizen-approved UTF-8 RFC 2822 MIME complaint emails directly to verified department addresses via `users().messages().send(userId="me", ...)`. |
@@ -34,7 +34,7 @@ CivicSense runs as a stateless FastAPI container backed by Cloud Firestore, Secr
 | **3. Atomic Concurrency & Idempotency** | **Ready** | `FirestoreIncidentStore` wraps complaint edits, approvals, `acquire_complaint_send_lock()`, submission writes, and OAuth state consumption in `@firestore.transactional` ACID transactions, preventing concurrent duplicate dispatches across Cloud Run instances. |
 | **4. Distributed Rate Limiting & TTL** | **Ready** | `FirestoreIncidentStore.check_rate_limit()` persists per-user windows transactionally in Firestore `rate_limits/{user_id}` with `expire_at` TTL metadata. `oauth_states` also writes `expire_at` (+15 min). |
 | **5. Fail-Fast Secrets & OAuth Config** | **Ready** | `backend/main.py` (`lifespan` -> `validate_production_config()`) and `EmailService._init_fernet()` fail fast at startup if `GEMINI_API_KEY`, `GOOGLE_OAUTH_TOKEN_ENCRYPTION_KEY`, `USE_FIRESTORE`, or production `GOOGLE_REDIRECT_URI` are missing. |
-| **6. Lightweight Health Probes & Bounded Queries** | **Ready** | `GET /api/health` calls `get_departments_count()` and `get_incidents_count()` (`count()` aggregation) instead of streaming all documents. List queries (`/incidents`, `/complaints`, `/submissions`) enforce bounded `limit` parameters, and demo sample incident seeding is skipped when `ENVIRONMENT=production`. |
+| **6. Lightweight Health Probes & Bounded Queries** | **Ready** | `GET /api/health` calls `get_departments_count()` and `get_incidents_count()` (`count()` aggregation) instead of streaming all documents. List queries (`/incidents`, `/complaints`, `/submissions`) enforce bounded `limit` parameters. |
 | **7. Container Packaging & Entrypoint** | **Ready** | Root `Dockerfile` and `.dockerignore` build a minimal non-root `python:3.12-slim` + `uv` image binding `0.0.0.0:${PORT:-8080}` with `--workers 1` and `reload` disabled in production. `cryptography>=42.0.0` is declared in `backend/pyproject.toml` and `email_service.py` uses `httpx` instead of undeclared `requests`. |
 | **8. Server-Side Auth & Timeout Resilience** | **Ready** | `frontend/src/services/api.ts` uses a 45s timeout for Cloud Run cold starts + Gemini latency and attaches `Authorization: Bearer <token>`. `backend/app/api/auth.py` verifies Firebase ID tokens via `google.oauth2.id_token.verify_firebase_token`. |
 
@@ -79,7 +79,7 @@ CivicSense runs as a stateless FastAPI container backed by Cloud Firestore, Secr
      --member="serviceAccount:civicsense-backend-sa@<PROJECT_ID>.iam.gserviceaccount.com" \
      --role="roles/datastore.user"
    ```
-   Store `GEMINI_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_OAUTH_TOKEN_ENCRYPTION_KEY` in Google Secret Manager and grant `roles/secretmanager.secretAccessor` to `civicsense-backend-sa`.
+   Create a key for the Firestore service account only if required, and store the JSON plus `GEMINI_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_OAUTH_TOKEN_ENCRYPTION_KEY` in Google Secret Manager. Never commit the JSON key. The account in the JSON file needs `roles/datastore.user`; the Cloud Run runtime account needs `roles/secretmanager.secretAccessor`.
 4. **Deploy Backend to Google Cloud Run**:
    ```bash
    gcloud run deploy civicsense-backend \
@@ -93,9 +93,12 @@ CivicSense runs as a stateless FastAPI container backed by Cloud Firestore, Secr
      --concurrency 80 \
      --memory 512Mi \
      --cpu 1 \
-     --set-env-vars ENVIRONMENT=production,USE_FIRESTORE=true,FIRESTORE_PROJECT_ID=<PROJECT_ID>,SEED_SAMPLE_DATA=false,REQUIRE_FIREBASE_AUTH=true,ALLOWED_ORIGINS=https://<FRONTEND_CLOUD_RUN_URL>,GOOGLE_REDIRECT_URI=https://<BACKEND_CLOUD_RUN_URL>/api/v1/email/oauth/callback \
+     --set-env-vars ENVIRONMENT=production,USE_FIRESTORE=true,GOOGLE_APPLICATION_CREDENTIALS=/secrets/firestore-service-account.json,REQUIRE_FIREBASE_AUTH=true,ALLOWED_ORIGINS=https://<FRONTEND_CLOUD_RUN_URL>,GOOGLE_REDIRECT_URI=https://<BACKEND_CLOUD_RUN_URL>/api/v1/email/oauth/callback \
+     --update-secrets=/secrets/firestore-service-account.json=firestore-service-account:latest \
      --set-secrets GEMINI_API_KEY=gemini-api-key:latest,GOOGLE_CLIENT_ID=google-client-id:latest,GOOGLE_CLIENT_SECRET=google-oauth-secret:latest,GOOGLE_OAUTH_TOKEN_ENCRYPTION_KEY=fernet-encryption-key:latest
    ```
+
+   `--service-account` configures the Cloud Run runtime identity; Firestore itself uses the mounted JSON key because this backend does not use ADC.
 
 5. **Deploy Frontend to Google Cloud Run**:
    ```bash

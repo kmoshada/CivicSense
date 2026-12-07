@@ -22,8 +22,7 @@
     ],
     "verification_status": "verified",
     "source_url": "https://www.rda.gov.lk/statutory-mandate",
-    "response_sla_hours": 48,
-    "active_cases": 142
+    "response_sla_hours": 48
   },
   {
     "id": "wprda",
@@ -48,8 +47,7 @@
     ],
     "verification_status": "verified",
     "source_url": "https://www.wprda.lk/jurisdiction",
-    "response_sla_hours": 72,
-    "active_cases": 45
+    "response_sla_hours": 72
   },
   {
     "id": "cmc",
@@ -77,8 +75,7 @@
     ],
     "verification_status": "verified",
     "source_url": "https://www.colombo.mc.gov.lk/services",
-    "response_sla_hours": 72,
-    "active_cases": 289
+    "response_sla_hours": 72
   },
   {
     "id": "nwsdb",
@@ -103,8 +100,7 @@
     ],
     "verification_status": "verified",
     "source_url": "https://www.waterboard.lk/customer-charter",
-    "response_sla_hours": 24,
-    "active_cases": 87
+    "response_sla_hours": 24
   },
   {
     "id": "ceb",
@@ -129,8 +125,7 @@
     ],
     "verification_status": "verified",
     "source_url": "https://www.ceb.lk/consumer-relations",
-    "response_sla_hours": 12,
-    "active_cases": 53
+    "response_sla_hours": 12
   },
   {
     "id": "dmc",
@@ -156,8 +151,7 @@
     ],
     "verification_status": "verified",
     "source_url": "https://www.dmc.gov.lk/mandate",
-    "response_sla_hours": 4,
-    "active_cases": 19
+    "response_sla_hours": 4
   },
   {
     "id": "slp",
@@ -182,35 +176,6 @@
     ],
     "verification_status": "verified",
     "source_url": "https://www.police.lk/traffic",
-    "response_sla_hours": 6,
-    "active_cases": 64
-  },
-  {
-    "id": "dmlmc_demo",
-    "name": "Dehiwala-Mount Lavinia Municipal Council (Demo Unverified)",
-    "name_si": "දෙහිවල-ගල්කිස්ස මහා නගර සභාව (නිරූපණ වාර්තාව)",
-    "name_ta": "தெஹிவளை-கல்கிசை மாநகர சபை (மாதிரி)",
-    "description": "Demonstration record for Dehiwala-Mount Lavinia local authority. Included as an unverified demonstration record to test safeguarding against unverified contact dispatch.",
-    "official_email": "unverified-demo@dehiwala.example.lk",
-    "official_phone": "+94 11 0000000",
-    "official_website": "https://dehiwala.example.lk",
-    "category": "Local Government",
-    "ministry": "Ministry of Provincial Councils and Local Government",
-    "contact_email": "unverified-demo@dehiwala.example.lk",
-    "escalation_email": "unverified-demo@dehiwala.example.lk",
-    "hotline": "0110000000",
-    "phone": "+94 11 0000000",
-    "website": "https://dehiwala.example.lk",
-    "jurisdiction": "Municipal by-roads, lanes, and local sanitation within Dehiwala, Mount Lavinia, and Ratmalana areas.",
-    "supported_incident_categories": [
-      "road_damage",
-      "garbage",
-      "streetlight",
-      "drainage"
-    ],
-    "verification_status": "unverified",
-    "source_url": "https://example.lk/unverified-demo-record",
-    "response_sla_hours": 96,
-    "active_cases": 12
+    "response_sla_hours": 6
   }
 ]

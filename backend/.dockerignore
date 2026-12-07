@@ -20,3 +20,10 @@ htmlcov
 # Dockerfiles & Local Metadata
 Dockerfile*
 .dockerignore
+
+# Google service-account key files must be mounted from Secret Manager, not baked in.
+**/*service-account*.json
+**/*service_account*.json
+**/*serviceaccount*.json
+**/*-firebase-adminsdk-*.json
+**/serviceAccountKey.json

@@ -31,13 +31,6 @@ interface IncidentCategory {
   label: string;
 }
 
-interface CaseStudy {
-  question: string;
-  answer: string;
-  reason: string;
-  badge: string;
-}
-
 interface ContentList<T> {
   items: T[];
 }
@@ -63,14 +56,6 @@ export const StatutoryRulesPage: React.FC = () => {
   const [rulesAttempt, setRulesAttempt] = useState(0);
   const { content: categoryContent, error: categoryError, retry: retryCategories } =
     useSiteContent<ContentList<IncidentCategory>>('incident_categories');
-  const {
-    content: caseStudyContent,
-    loading: caseStudiesLoading,
-    error: caseStudiesError,
-    retry: retryCaseStudies,
-  } =
-    useSiteContent<ContentList<CaseStudy>>('statutory_case_studies');
-
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
@@ -104,7 +89,6 @@ export const StatutoryRulesPage: React.FC = () => {
 
   const retryPage = () => {
     retryCategories();
-    retryCaseStudies();
     setRulesAttempt((attempt) => attempt + 1);
   };
 
@@ -327,46 +311,6 @@ export const StatutoryRulesPage: React.FC = () => {
       )}
 
       {/* Demarcation Checklist / Interactive Quiz */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Demarcation Case Studies: Who is Truly Liable?
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Common Sri Lankan public infrastructure scenarios and how statutory rules decide authority accountability.
-          </p>
-        </div>
-
-        {caseStudiesLoading ? (
-          <div className="grid gap-5 md:grid-cols-3" aria-busy="true">
-            {[1, 2, 3].map((item) => <ContentSkeleton key={item} className="h-44" />)}
-          </div>
-        ) : caseStudiesError || !caseStudyContent ? (
-          <SiteContentError
-            title="Case studies are unavailable"
-            error={caseStudiesError || 'Case study content is missing from the database.'}
-            onRetry={retryCaseStudies}
-          />
-        ) : (
-        <div className="grid md:grid-cols-3 gap-5">
-          {(caseStudyContent?.items ?? []).map((item, idx) => (
-            <div key={idx} className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3 flex flex-col justify-between">
-              <div className="space-y-2">
-                <Badge variant="default" className="text-[10px] font-semibold bg-white border-slate-200">
-                  {item.badge}
-                </Badge>
-                <p className="text-xs font-bold text-slate-900 leading-snug">{item.question}</p>
-              </div>
-
-              <div className="pt-2 border-t border-slate-200/70 space-y-1">
-                <p className="text-xs font-bold text-brand-600">{item.answer}</p>
-                <p className="text-[11px] text-slate-600 leading-relaxed">{item.reason}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-        )}
-      </div>
     </div>
   );
 };

@@ -47,30 +47,6 @@ interface IncidentCategoryOption {
   label: string;
 }
 
-interface ReportPreset {
-  id: string;
-  label: string;
-  category: string;
-  case_type: 'public' | 'personal' | 'uncertain';
-  notes: string;
-  location: {
-    latitude: number;
-    longitude: number;
-    road_name: string;
-    landmark: string;
-  };
-}
-
-interface ReportPresetsContent {
-  default_location: {
-    latitude: number;
-    longitude: number;
-    road_name: string;
-    landmark: string;
-  };
-  items: ReportPreset[];
-}
-
 export const ReportIncidentPage: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -86,11 +62,6 @@ export const ReportIncidentPage: React.FC = () => {
     error: categoriesError,
   } =
     useSiteContent<{ items: IncidentCategoryOption[] }>('incident_categories');
-  const {
-    content: reportPresets,
-    loading: reportPresetsLoading,
-    error: reportPresetsError,
-  } = useSiteContent<ReportPresetsContent>('report_presets');
   const {
     content: reportGuidance,
     loading: reportGuidanceLoading,
@@ -131,46 +102,10 @@ export const ReportIncidentPage: React.FC = () => {
   const categoryLabel = categoryContent?.items.find((item) => item.id === category)?.label ?? category;
 
   useEffect(() => {
-    const defaultLocation = reportPresets?.default_location;
-    if (defaultLocation && incidentLocation.latitude === 0 && incidentLocation.longitude === 0) {
-      setIncidentLocation({
-        ...defaultLocation,
-        citizen_confirmed: false,
-      });
-    }
-  }, [reportPresets, incidentLocation.latitude, incidentLocation.longitude]);
-
-  useEffect(() => {
     if (!category && categoryContent?.items.length) {
       setCategory(categoryContent.items[0].id);
     }
   }, [category, categoryContent]);
-
-  const applyPreset = (preset: ReportPreset) => {
-    setHandoffSuccess(false);
-    setAiAnalysis(null);
-    setAiError(null);
-    setIsAiApplied(false);
-    setSelectedImage(null);
-    setPreviewUrl(null);
-
-    setCategory(preset.category);
-    setIsPrivate(preset.case_type === 'personal');
-    setNotes(preset.notes);
-    setIncidentLocation({
-      ...preset.location,
-      citizen_confirmed: true,
-      confirmation_timestamp: new Date().toISOString(),
-    });
-
-    // Trigger statutory routing evaluation
-    const confirmedLocation = {
-      ...preset.location,
-      citizen_confirmed: true,
-      confirmation_timestamp: new Date().toISOString(),
-    };
-    handleEvaluateWithParams(preset.category, preset.case_type === 'personal', confirmedLocation, preset.notes);
-  };
 
   // Image File Handling
   const handleFileSelection = (file: File) => {
@@ -281,6 +216,13 @@ export const ReportIncidentPage: React.FC = () => {
     targetLocation: IncidentLocation,
     targetNotes = notes
   ) => {
+    if (!targetLocation.citizen_confirmed) {
+      toast.warning('Select and confirm the incident location before routing.', {
+        title: 'Location Confirmation Required',
+      });
+      return;
+    }
+
     setIsEvaluatingJurisdiction(true);
     setHandoffSuccess(false);
 
@@ -432,35 +374,6 @@ export const ReportIncidentPage: React.FC = () => {
           Upload photo evidence, calibrate location coordinates, and run deterministic statutory department routing.
         </p>
       </div>
-
-      {/* Database-Configured Report Presets */}
-      <Card className="bg-sky-50 text-slate-800 border border-sky-100 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center space-x-2 text-teal-700 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-4 h-4" />
-              <span>Saved report presets</span>
-            </div>
-            <p className="text-xs text-slate-600 mt-1">
-              Choose a configured preset to prefill the incident form.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {reportPresetsLoading && <span className="text-xs text-slate-500">Loading presets...</span>}
-            {reportPresetsError && <span role="alert" className="text-xs text-red-700">{reportPresetsError}</span>}
-            {(reportPresets?.items ?? []).map((preset) => (
-              <button
-                key={preset.id}
-                onClick={() => applyPreset(preset)}
-                className="text-xs px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold transition flex items-center space-x-1.5 shadow-sm"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-brand-200" />
-                <span>{preset.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Image Upload, Location Picker & Form (6 cols) */}
@@ -633,15 +546,7 @@ export const ReportIncidentPage: React.FC = () => {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 pt-4">
-              {reportPresetsLoading ? (
-                <p className="text-sm text-slate-500">Loading default location settings...</p>
-              ) : reportPresetsError ? (
-                <p role="alert" className="text-sm text-red-700">{reportPresetsError}</p>
-              ) : incidentLocation.latitude === 0 && incidentLocation.longitude === 0 ? (
-                <p className="text-sm text-slate-500">Loading the configured default location...</p>
-              ) : (
-                <LocationPicker value={incidentLocation} onChange={setIncidentLocation} />
-              )}
+              <LocationPicker value={incidentLocation} onChange={setIncidentLocation} />
             </CardContent>
           </Card>
 

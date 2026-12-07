@@ -108,7 +108,7 @@ export const AdminSettingsPage: React.FC = () => {
               <p className="text-slate-500 text-[11px]">Visual damage inspection and statutory boundary triage</p>
             </div>
             <span className="px-2.5 py-1 rounded bg-sky-50 text-sky-700 border border-sky-200 font-mono text-[11px]">
-              {health?.gemini_configured ? 'Active' : 'Mock/Offline'}
+              {health ? (health.gemini_configured ? 'Active' : 'Not configured') : 'Unknown'}
             </span>
           </div>
         </CardContent>

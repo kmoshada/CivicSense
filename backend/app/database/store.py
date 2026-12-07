@@ -630,7 +630,7 @@ def get_store_instance():
         return FirestoreIncidentStore()
     except Exception as e:
         raise RuntimeError(
-            "Cloud Firestore is required. Configure Firestore credentials/project before starting the backend."
+            f"Cloud Firestore initialization failed: {e}"
         ) from e
 
 

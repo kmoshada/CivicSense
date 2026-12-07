@@ -27,12 +27,12 @@ def test_departments_list():
     assert "cmc" in dept_ids
     assert "nwsdb" in dept_ids
 
-def test_site_content_comes_from_seeded_store():
-    response = client.get("/api/v1/site-content/statutory_case_studies")
+def test_incident_categories_come_from_configured_store():
+    response = client.get("/api/v1/site-content/incident_categories")
     assert response.status_code == 200
     content = response.json()
-    assert content["key"] == "statutory_case_studies"
-    assert content["items"]
+    assert content["key"] == "incident_categories"
+    assert any(item["id"] == "road_damage" for item in content["items"])
 
 def test_missing_site_content_is_not_silently_substituted():
     response = client.get("/api/v1/site-content/not-configured")

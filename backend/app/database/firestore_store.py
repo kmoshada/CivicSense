@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Dict, Any, Tuple
 
 from app.database.paths import is_production_env, is_truthy_env, resolve_data_dir
+from app.google_credentials import get_service_account_credentials
 from app.models.schemas import (
     Department,
     IncidentReport,
@@ -44,13 +45,16 @@ class FirestoreIncidentStore:
             )
 
         self._firestore = firestore
+        credentials = get_service_account_credentials()
         self.project_id = (
             project_id
             or os.getenv("FIRESTORE_PROJECT_ID")
-            or os.getenv("GOOGLE_CLOUD_PROJECT")
-            or os.getenv("FIREBASE_PROJECT_ID")
-            or os.getenv("VITE_FIREBASE_PROJECT_ID")
+            or credentials.project_id
         )
+        if not self.project_id:
+            raise RuntimeError(
+                "The service-account JSON must include project_id or FIRESTORE_PROJECT_ID must be set."
+            )
         self.database_id = database_id or os.getenv("FIRESTORE_DATABASE_ID", "(default)")
 
         # Catalog snapshots populated from Firestore at startup.
@@ -60,16 +64,16 @@ class FirestoreIncidentStore:
         self.cached_emergency_services: Dict[str, EmergencyService] = {}
         self.cached_admin_profiles: Dict[str, Dict[str, Any]] = {}
 
-        # Initialize Firestore Client
-        if self.project_id:
-            logger.info(f"Initializing Firestore client for project: {self.project_id}")
-            self.db = firestore.Client(project=self.project_id, database=self.database_id)
-        else:
-            logger.info("Initializing Firestore client with default environment credentials")
-            self.db = firestore.Client(database=self.database_id)
+        logger.info(f"Initializing Firestore client for project: {self.project_id}")
+        self.db = firestore.Client(
+            project=self.project_id,
+            database=self.database_id,
+            credentials=credentials,
+        )
 
-        # Seed static catalogs (and dev sample incidents only outside production)
+        # Load the configured static catalogs and Firestore-backed records.
         self._ensure_seed_data()
+        self._remove_legacy_mock_records()
 
     # ----------------------------------------------------
     # Transaction Helpers
@@ -371,6 +375,44 @@ class FirestoreIncidentStore:
         except Exception as e:
             logger.error(f"Failed to load Firestore site content: {e}")
             raise
+
+    def _remove_legacy_mock_records(self) -> None:
+        """Remove retired demonstration records once from existing Firestore databases."""
+        migration_ref = self.db.collection("_migrations").document(
+            "remove_frontend_mock_records_v1"
+        )
+        if migration_ref.get().exists:
+            return
+
+        batch = self.db.batch()
+        for collection, document_id in (
+            ("departments", "dmlmc_demo"),
+            ("routing_rules", "RULE_DEMO_UNVERIFIED_COUNCIL"),
+            ("site_content", "report_presets"),
+            ("site_content", "location_presets"),
+            ("site_content", "statutory_case_studies"),
+        ):
+            batch.delete(self.db.collection(collection).document(document_id))
+
+        for department_id in ("rda", "wprda", "cmc", "nwsdb", "ceb", "dmc", "slp"):
+            department_ref = self.depts_col.document(department_id)
+            department = department_ref.get()
+            if department.exists and "active_cases" in (department.to_dict() or {}):
+                batch.update(
+                    department_ref,
+                    {"active_cases": self._firestore.DELETE_FIELD},
+                )
+
+        batch.set(migration_ref, {"applied_at": datetime.now(timezone.utc)})
+        batch.commit()
+
+        self.cached_departments.pop("dmlmc_demo", None)
+        self.cached_routing_rules = [
+            rule
+            for rule in self.cached_routing_rules
+            if rule.get("id") != "RULE_DEMO_UNVERIFIED_COUNCIL"
+        ]
+        logger.info("Removed retired demonstration catalog records from Firestore.")
 
     # ----------------------------------------------------
     # Department & Rules Access

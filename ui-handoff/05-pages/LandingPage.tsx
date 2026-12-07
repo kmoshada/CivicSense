@@ -180,7 +180,7 @@ export const LandingPage: React.FC = () => {
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
         <h2 className="text-3xl font-bold text-slate-900">Experience Intelligent Civic Routing Today</h2>
         <p className="text-sm text-slate-600 max-w-xl mx-auto">
-          Try reporting an incident or run the hackathon demonstration scenarios directly in the citizen portal.
+          Submit a report and let statutory jurisdiction guide its review.
         </p>
         <Link to="/report">
           <Button size="lg" variant="primary" className="shadow-lg shadow-brand-500/20">

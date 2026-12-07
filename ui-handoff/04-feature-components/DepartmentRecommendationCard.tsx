@@ -148,7 +148,7 @@ export const DepartmentRecommendationCard: React.FC<DepartmentRecommendationCard
             {isUnverified ? (
               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 flex items-center space-x-1">
                 <AlertOctagon className="w-3.5 h-3.5 text-amber-700" />
-                <span>DEMO UNVERIFIED AUTHORITY</span>
+                <span>UNVERIFIED AUTHORITY</span>
               </span>
             ) : (
               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-900 border border-teal-300 flex items-center space-x-1">

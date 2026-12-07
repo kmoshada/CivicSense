@@ -114,7 +114,6 @@ export interface Department {
   verification_status?: string;
   source_url?: string;
   response_sla_hours?: number;
-  active_cases?: number;
 }
 
 export type IncidentSeverity = 'Low' | 'Moderate' | 'High' | 'Critical';

@@ -41,7 +41,6 @@ class Department(BaseModel):
     verification_status: str = "verified"
     source_url: Optional[str] = None
     response_sla_hours: Optional[int] = None
-    active_cases: int = 0
 
 
 class AuthorityRoutingResult(BaseModel):
@@ -626,7 +625,6 @@ class DepartmentCreate(BaseModel):
     verification_status: str = "verified"
     source_url: Optional[str] = None
     response_sla_hours: Optional[int] = None
-    active_cases: int = 0
 
 
 class DepartmentUpdate(BaseModel):
@@ -649,7 +647,6 @@ class DepartmentUpdate(BaseModel):
     verification_status: Optional[str] = None
     source_url: Optional[str] = None
     response_sla_hours: Optional[int] = None
-    active_cases: Optional[int] = None
 
 
 class RoutingRuleCreate(BaseModel):

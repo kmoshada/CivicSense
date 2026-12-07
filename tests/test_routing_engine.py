@@ -184,30 +184,6 @@ def test_missing_coordinates():
     assert "latitude" in result.missing_information
 
 
-def test_unverified_department_safeguard():
-    """Demonstration unverified councils must NOT be dispatched automatically and must require manual review."""
-    request = RouteIncidentRequest(
-        incident_category="road_damage",
-        case_type="public",
-        location=IncidentLocation(
-            latitude=6.8520,
-            longitude=79.8670,
-            road_name="Station Road Dehiwala",
-            landmark="Near Dehiwala Railway Station",
-            citizen_confirmed=True,
-        )
-    )
-    result = routing_engine.route_incident(request)
-
-    assert result.success is True
-    assert result.recommended_department is not None
-    assert result.recommended_department.id == "dmlmc_demo"
-    assert result.recommended_department.verification_status == "unverified"
-    assert result.verification_status == "unverified"
-    assert result.requires_manual_review is True
-    assert "unverified" in result.routing_reason.lower()
-
-
 def test_coordinates_outside_sri_lanka():
     """Coordinates outside the territorial bounds of Sri Lanka must be flagged for manual review."""
     request = RouteIncidentRequest(
