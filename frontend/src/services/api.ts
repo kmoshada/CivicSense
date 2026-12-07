@@ -192,15 +192,21 @@ export interface EmergencyService {
   name_si?: string;
   name_ta?: string;
   short_code: string;
+  alternative_numbers?: string[];
   alternate_numbers?: string[];
-  category: 'police' | 'medical' | 'disaster' | 'fire' | 'utilities' | 'child_women_protection' | 'general';
-  operator: string;
-  jurisdiction_scope: string;
-  is_toll_free: boolean;
-  available_24_7: boolean;
-  priority: number;
+  category: string;
+  operator?: string;
+  managing_department_id?: string;
+  jurisdiction_scope?: string;
+  is_toll_free?: boolean;
+  toll_free?: boolean;
+  available_24_7?: boolean;
+  operating_hours?: string;
+  priority?: number;
+  priority_order?: number;
   description?: string;
-  verified: boolean;
+  verified?: boolean;
+  is_active?: boolean;
 }
 
 export interface Jurisdiction {

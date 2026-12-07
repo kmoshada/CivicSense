@@ -51,13 +51,18 @@ const categoryPresentation: Record<string, { icon: LucideIcon; color: string }> 
   roads: { icon: Zap, color: 'from-emerald-600 to-teal-700' },
 };
 
-const serviceCategoryToFilter: Record<EmergencyService['category'], string> = {
+const defaultPresentation = { icon: ShieldAlert, color: 'from-slate-600 to-slate-800' };
+
+const serviceCategoryToFilter: Record<string, string> = {
   police: 'safety',
   fire: 'safety',
+  child_protection: 'safety',
+  child_women_protection: 'safety',
   medical: 'medical',
   disaster: 'disaster',
   utilities: 'utility',
-  child_women_protection: 'safety',
+  utility: 'utility',
+  roads: 'roads',
   general: 'utility',
 };
 
@@ -102,18 +107,27 @@ export const EmergencyHotlinesPage: React.FC = () => {
 
   const hotlines: HotlineItem[] = React.useMemo(() => {
     return emergencyServices.map((service) => {
-      const category = serviceCategoryToFilter[service.category];
-      const presentation = categoryPresentation[category];
+      const category = serviceCategoryToFilter[service.category] || 'safety';
+      const presentation = categoryPresentation[category] || defaultPresentation;
       const label = guidance?.categories.find((item) => item.id === category)?.label ?? category;
+      const altNumber = service.alternate_numbers?.[0] || service.alternative_numbers?.[0];
+      const hours = service.available_24_7 || service.operating_hours === '24/7'
+        ? 'Available 24/7'
+        : service.operating_hours || 'Operating hours vary';
+      const description = service.description ||
+        (service.operator && service.jurisdiction_scope
+          ? `${service.operator} — ${service.jurisdiction_scope}`
+          : service.operator || 'Emergency dispatch');
+
       return {
         id: service.id,
         name: service.name,
         sinhalaName: service.name_si,
         number: service.short_code,
-        altNumber: service.alternate_numbers?.[0],
+        altNumber,
         category,
-        hours: service.available_24_7 ? 'Available 24/7' : 'Operating hours vary',
-        description: service.description || `${service.operator} — ${service.jurisdiction_scope}`,
+        hours,
+        description,
         icon: service.category === 'fire' ? Flame : presentation.icon,
         color: presentation.color,
         badge: label,

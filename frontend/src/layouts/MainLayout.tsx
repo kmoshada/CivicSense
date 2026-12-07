@@ -61,15 +61,15 @@ export const MainLayout: React.FC = () => {
             </div>
           </Link>
 
-          {/* Desktop Navigation Links - Full Width & Refined Typography */}
-          <nav className="hidden lg:flex items-center space-x-5 xl:space-x-7 text-xs font-semibold">
+          {/* Desktop Navigation Links */}
+          <nav className="hidden xl:flex items-center space-x-5 2xl:space-x-6 text-xs font-semibold">
             {navLinks.map((link) => {
               const active = isActive(link.path);
               return (
                 <Link
                   key={link.path}
                   to={link.path}
-                  className={`transition-colors py-1 ${
+                  className={`transition-colors py-1 whitespace-nowrap ${
                     active
                       ? 'text-brand-600 font-bold border-b-2 border-brand-600'
                       : 'text-slate-600 hover:text-brand-600'
@@ -82,9 +82,9 @@ export const MainLayout: React.FC = () => {
           </nav>
 
           {/* Right Action Cluster */}
-          <div className="hidden sm:flex items-center space-x-2.5 sm:space-x-3 shrink-0">
+          <div className="hidden sm:flex items-center space-x-2 shrink-0">
             <Link to="/report">
-              <Button variant="primary" size="sm" className="text-[11px] py-1 px-3">
+              <Button variant="primary" size="sm" className="text-xs py-1.5 px-3 shadow-xs">
                 <span>Report Incident</span>
                 <ArrowRight className="w-3.5 h-3.5 ml-1" />
               </Button>
@@ -93,29 +93,29 @@ export const MainLayout: React.FC = () => {
             {/* Officer Portal Link */}
             <Link
               to="/officer/login"
-              className="hidden md:inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100 hover:text-sky-800 border border-sky-200/80 text-xs font-semibold transition shadow-2xs"
+              className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100 hover:text-sky-800 border border-sky-200/80 text-xs font-semibold transition shadow-2xs whitespace-nowrap"
             >
               <Scale className="w-3.5 h-3.5 text-sky-600" />
               <span>Officer Console</span>
             </Link>
 
             {user ? (
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-1.5">
                 <Link to="/app">
-                  <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-[11px] font-medium text-slate-700 hover:bg-slate-200 transition">
-                    <User className="w-3.5 h-3.5 text-sky-600" />
-                    <span className="max-w-[130px] truncate">{user.displayName || user.email}</span>
+                  <span className="inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-medium text-slate-700 hover:bg-slate-200 transition border border-slate-200/60 max-w-[140px]">
+                    <User className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                    <span className="truncate">{user.displayName || user.email?.split('@')[0]}</span>
                   </span>
                 </Link>
 
-                <Button variant="outline" size="sm" onClick={() => signOut()} className="text-[11px] py-1 px-2.5">
+                <Button variant="outline" size="sm" onClick={() => signOut()} className="text-xs py-1.5 px-2.5 text-slate-600 hover:text-rose-600 hover:border-rose-200">
                   <LogOut className="w-3.5 h-3.5 mr-1" />
                   <span>Sign Out</span>
                 </Button>
               </div>
             ) : (
               <Link to="/login">
-                <Button variant="outline" size="sm" className="text-[11px] py-1 px-2.5">
+                <Button variant="outline" size="sm" className="text-xs py-1.5 px-3">
                   <LogIn className="w-3.5 h-3.5 mr-1" />
                   <span>Sign In</span>
                 </Button>
@@ -123,19 +123,19 @@ export const MainLayout: React.FC = () => {
             )}
           </div>
 
-          {/* Mobile hamburger */}
+          {/* Mobile/Tablet hamburger */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+            className="xl:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition"
             aria-label="Toggle navigation menu"
           >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
         </div>
 
-        {/* Mobile menu dropdown */}
+        {/* Mobile / Tablet menu dropdown */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-b border-slate-200 bg-white px-4 py-4 space-y-2 animate-fade-in shadow-lg">
+          <div className="xl:hidden border-b border-slate-200 bg-white px-4 py-4 space-y-3 animate-fade-in shadow-lg">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
               <Link
                 to="/"
