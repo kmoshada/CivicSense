@@ -242,13 +242,25 @@ export interface EmergencyService {
 export interface AuditLog {
   id: string;
   timestamp: string;
-  actor_email: string;
-  actor_role: string;
   action: string;
-  target_resource: string;
+  actor_id?: string;
+  actor_name?: string;
+  actor_type?: string;
+  target_type?: string;
+  target_id?: string;
+  // Optional legacy/alias fields
+  actor_email?: string;
+  actor_role?: string;
+  target_resource?: string;
   resource_id?: string;
   details?: Record<string, any>;
   ip_address?: string;
+}
+
+export interface ReportingHistoryResponse {
+  total_records: number;
+  incidents: IncidentReport[];
+  recent_audit_trail?: AuditLog[];
 }
 
 export const AdminApi = {
@@ -375,14 +387,22 @@ export const AdminApi = {
     return res.data;
   },
 
-  async getAuditLogs(params: { limit?: number; action?: string } = {}): Promise<AuditLog[]> {
+  async getAuditLogs(params: { limit?: number; action?: string; search?: string } = {}): Promise<AuditLog[]> {
     const res = await adminClient.get<AuditLog[]>('/v1/audit-logs', { params });
-    return res.data;
+    return Array.isArray(res.data) ? res.data : [];
   },
 
-  async getReportingHistory(params: { limit?: number; department_id?: string; status?: string; search?: string } = {}): Promise<IncidentReport[]> {
-    const res = await adminClient.get<IncidentReport[]>('/v1/incidents/history', { params });
-    return res.data;
+  async getReportingHistory(
+    params: { limit?: number; department_id?: string; status?: string; severity?: string; search?: string } = {}
+  ): Promise<IncidentReport[]> {
+    const res = await adminClient.get<ReportingHistoryResponse | IncidentReport[]>('/v1/incidents/history', { params });
+    if (Array.isArray(res.data)) {
+      return res.data;
+    }
+    if (res.data && Array.isArray(res.data.incidents)) {
+      return res.data.incidents;
+    }
+    return [];
   },
 
   async getAnalyticsSummary(): Promise<AnalyticsSummary> {
