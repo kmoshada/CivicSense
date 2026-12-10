@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { MainLayout } from './layouts/MainLayout';
 import { DashboardLayout } from './layouts/DashboardLayout';
+import { WelcomePage } from './pages/WelcomePage';
 import { LandingPage } from './pages/LandingPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ReportIncidentPage } from './pages/ReportIncidentPage';
@@ -18,6 +19,8 @@ import { FaqPage } from './pages/FaqPage';
 import { AuthProvider } from './contexts/AuthContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { ToastContainer } from './components/ui/Toast';
+import { AccessibilityMenu } from './components/AccessibilityMenu';
+import { PageTransition } from './components/PageTransition';
 import { OfficerAuthProvider, useOfficerAuth } from './contexts/OfficerAuthContext';
 import { OfficerLayout } from './layouts/OfficerLayout';
 import { OfficerLoginPage } from './pages/officer/OfficerLoginPage';
@@ -54,23 +57,26 @@ export const App: React.FC = () => {
           <OfficerAuthProvider>
           <BrowserRouter>
             <Routes>
+              {/* Dedicated Bilingual Welcome Gateway */}
+              <Route path="/" element={<PageTransition><WelcomePage /></PageTransition>} />
+
               {/* Public Civic Site & Informational Modules (Rendered with Public Header, No Sidebar) */}
-              <Route path="/" element={<MainLayout />}>
-                <Route index element={<LandingPage />} />
-                <Route path="how-it-works" element={<HowItWorksPage />} />
-                <Route path="jurisdictions" element={<StatutoryRulesPage />} />
-                <Route path="track" element={<PublicTrackPage />} />
-                <Route path="emergency" element={<EmergencyHotlinesPage />} />
-                <Route path="faq" element={<FaqPage />} />
-                <Route path="departments" element={<DepartmentsPage />} />
-                <Route path="analytics" element={<AnalyticsPage />} />
+              <Route element={<MainLayout />}>
+                <Route path="/home" element={<LandingPage />} />
+                <Route path="/how-it-works" element={<HowItWorksPage />} />
+                <Route path="/jurisdictions" element={<StatutoryRulesPage />} />
+                <Route path="/track" element={<PublicTrackPage />} />
+                <Route path="/emergency" element={<EmergencyHotlinesPage />} />
+                <Route path="/faq" element={<FaqPage />} />
+                <Route path="/departments" element={<DepartmentsPage />} />
+                <Route path="/analytics" element={<AnalyticsPage />} />
               </Route>
 
               {/* Firebase Citizen Authentication */}
-              <Route path="/login" element={<LoginPage />} />
+              <Route path="/login" element={<PageTransition><LoginPage /></PageTransition>} />
 
               {/* Statutory Officer Portal (RBAC) */}
-              <Route path="/officer/login" element={<OfficerLoginPage />} />
+              <Route path="/officer/login" element={<PageTransition><OfficerLoginPage /></PageTransition>} />
               <Route
                 path="/officer"
                 element={
@@ -137,6 +143,7 @@ export const App: React.FC = () => {
             </Routes>
           </BrowserRouter>
           <ToastContainer />
+          <AccessibilityMenu />
         </OfficerAuthProvider>
       </AuthProvider>
     </ToastProvider>

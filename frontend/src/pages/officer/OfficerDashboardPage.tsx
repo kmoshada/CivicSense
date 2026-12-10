@@ -15,6 +15,7 @@ import { useOfficerAuth } from '../../contexts/OfficerAuthContext';
 import { StatusBadge, SeverityBadge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Input';
 import { IncidentReviewDrawer } from './IncidentReviewDrawer';
 import { useToast } from '../../contexts/ToastContext';
 import axios from 'axios';
@@ -29,12 +30,10 @@ export const OfficerDashboardPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Filters
   const [statusFilter, setStatusFilter] = useState('all');
   const [severityFilter, setSeverityFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Selected incident for detail drawer
   const [selectedIncident, setSelectedIncident] = useState<any | null>(null);
 
   const loadData = (isManual = false) => {
@@ -79,99 +78,144 @@ export const OfficerDashboardPage: React.FC = () => {
     loadData();
   };
 
-  // Metrics
   const totalCount = incidents.length;
   const criticalCount = incidents.filter((i) => i.severity === 'Critical').length;
   const pendingCount = incidents.filter((i) => i.status === 'Submitted' || i.status === 'In Review').length;
   const resolvedCount = incidents.filter((i) => i.status === 'Resolved').length;
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto font-sans">
-      {/* Top Banner & Scope Summary */}
+    <div className="space-y-6 max-w-7xl mx-auto pb-8">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2">
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Statutory Incident Triage Queue</h1>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-mono font-medium">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Statutory Triage Queue
+            </h1>
+            <span className="text-xs px-3 py-1 rounded-full bg-brand-50 text-brand-800 border border-brand-200/80 font-mono font-bold">
               {officer?.department_id ? `Scope: ${officer.department_id.toUpperCase()}` : 'Cross-Agency Scope'}
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Review citizen incident reports, verify AI demarcation boundaries, and execute formal status transitions.
+          <p className="text-sm text-slate-600">
+            Inspect citizen reports, verify demarcation boundaries, and record formal status updates.
           </p>
         </div>
 
-        <div className="flex items-center space-x-2">
-          <Button variant="outline" size="sm" onClick={() => loadData(true)} isLoading={isLoading} className="border-slate-300 text-slate-700 bg-white hover:bg-slate-50">
-            <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
-            <span>Refresh Queue</span>
-          </Button>
-        </div>
+        <Button variant="outline" size="sm" onClick={() => loadData(true)} isLoading={isLoading}>
+          <RefreshCw className="w-3.5 h-3.5" />
+          <span>Refresh Queue</span>
+        </Button>
       </div>
 
-      {/* KPI Stats Cards */}
+      {/* Clickable KPI Filter Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-slate-200 bg-white p-4 shadow-2xs">
+        <button
+          type="button"
+          onClick={() => {
+            setStatusFilter('all');
+            setSeverityFilter('all');
+          }}
+          className={`text-left rounded-2xl border p-5 bg-white shadow-civic hover:shadow-civic-lg transition-all ${
+            statusFilter === 'all' && severityFilter === 'all'
+              ? 'border-brand-400 ring-2 ring-brand-500/15'
+              : 'border-slate-200/85'
+          }`}
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-500 font-medium">Assigned Cases</span>
-            <FolderOpen className="w-4 h-4 text-sky-600" />
+            <span className="text-xs font-semibold text-slate-500">Assigned Cases</span>
+            <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center">
+              <FolderOpen className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-2xl font-bold text-slate-900 mt-2">{totalCount}</p>
-          <span className="text-[10px] text-slate-400">In officer jurisdiction</span>
-        </Card>
+          <p className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">{totalCount}</p>
+          <span className="text-xs text-slate-500">Click to show all</span>
+        </button>
 
-        <Card className="border-slate-200 bg-white p-4 shadow-2xs">
+        <button
+          type="button"
+          onClick={() => {
+            setStatusFilter('Submitted');
+            setSeverityFilter('all');
+          }}
+          className={`text-left rounded-2xl border p-5 bg-white shadow-civic hover:shadow-civic-lg transition-all ${
+            statusFilter === 'Submitted' ? 'border-amber-400 ring-2 ring-amber-500/15' : 'border-slate-200/85'
+          }`}
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-500 font-medium">Awaiting Review</span>
-            <Clock className="w-4 h-4 text-amber-500" />
+            <span className="text-xs font-semibold text-slate-500">Awaiting Review</span>
+            <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <Clock className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-2xl font-bold text-amber-600 mt-2">{pendingCount}</p>
-          <span className="text-[10px] text-slate-400">Submitted or under review</span>
-        </Card>
+          <p className="font-display text-2xl sm:text-3xl font-extrabold text-amber-600 mt-2">{pendingCount}</p>
+          <span className="text-xs text-slate-500">Submitted or in review</span>
+        </button>
 
-        <Card className="border-slate-200 bg-white p-4 shadow-2xs">
+        <button
+          type="button"
+          onClick={() => {
+            setStatusFilter('all');
+            setSeverityFilter('Critical');
+          }}
+          className={`text-left rounded-2xl border p-5 bg-white shadow-civic hover:shadow-civic-lg transition-all ${
+            severityFilter === 'Critical' ? 'border-rose-400 ring-2 ring-rose-500/15' : 'border-slate-200/85'
+          }`}
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-500 font-medium">Critical Hazards</span>
-            <AlertTriangle className="w-4 h-4 text-rose-500" />
+            <span className="text-xs font-semibold text-slate-500">Critical Hazards</span>
+            <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+              <AlertTriangle className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-2xl font-bold text-rose-600 mt-2">{criticalCount}</p>
-          <span className="text-[10px] text-slate-400">Immediate public danger</span>
-        </Card>
+          <p className="font-display text-2xl sm:text-3xl font-extrabold text-rose-600 mt-2">{criticalCount}</p>
+          <span className="text-xs text-slate-500">Immediate public danger</span>
+        </button>
 
-        <Card className="border-slate-200 bg-white p-4 shadow-2xs">
+        <button
+          type="button"
+          onClick={() => {
+            setStatusFilter('Resolved');
+            setSeverityFilter('all');
+          }}
+          className={`text-left rounded-2xl border p-5 bg-white shadow-civic hover:shadow-civic-lg transition-all ${
+            statusFilter === 'Resolved' ? 'border-emerald-400 ring-2 ring-emerald-500/15' : 'border-slate-200/85'
+          }`}
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-500 font-medium">Resolved Cases</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+            <span className="text-xs font-semibold text-slate-500">Resolved Cases</span>
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <CheckCircle2 className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-2xl font-bold text-emerald-600 mt-2">{resolvedCount}</p>
-          <span className="text-[10px] text-slate-400">Remediated & closed</span>
-        </Card>
+          <p className="font-display text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-2">{resolvedCount}</p>
+          <span className="text-xs text-slate-500">Remediated &amp; closed</span>
+        </button>
       </div>
 
-      {/* Filter and Search Bar */}
-      <Card className="border-slate-200 bg-white p-4 shadow-2xs">
+      {/* Filter & Search Bar */}
+      <Card className="p-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <form onSubmit={handleSearchSubmit} className="flex-1 relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-            <input
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search reference ID, incident summary, street, or citizen..."
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-sky-500"
+              placeholder="Search reference ID, incident title, street, or citizen (press Enter)..."
+              className="pl-10"
             />
           </form>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center space-x-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs">
-              <Filter className="w-3.5 h-3.5 text-slate-500" />
-              <span className="text-slate-500">Status:</span>
+            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200/90 px-3 py-2 rounded-xl text-xs">
+              <Filter className="w-3.5 h-3.5 text-slate-400" />
+              <span className="text-slate-500 font-medium">Status:</span>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="bg-transparent text-slate-800 font-medium focus:outline-none cursor-pointer"
+                className="bg-transparent text-slate-800 font-semibold focus:outline-none cursor-pointer"
               >
-                <option value="all">All Statuses</option>
+                <option value="all">All</option>
                 <option value="Submitted">Submitted</option>
                 <option value="In Review">In Review</option>
                 <option value="Investigating">Investigating</option>
@@ -180,14 +224,14 @@ export const OfficerDashboardPage: React.FC = () => {
               </select>
             </div>
 
-            <div className="flex items-center space-x-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs">
-              <span className="text-slate-500">Severity:</span>
+            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200/90 px-3 py-2 rounded-xl text-xs">
+              <span className="text-slate-500 font-medium">Severity:</span>
               <select
                 value={severityFilter}
                 onChange={(e) => setSeverityFilter(e.target.value)}
-                className="bg-transparent text-slate-800 font-medium focus:outline-none cursor-pointer"
+                className="bg-transparent text-slate-800 font-semibold focus:outline-none cursor-pointer"
               >
-                <option value="all">All Severities</option>
+                <option value="all">All</option>
                 <option value="Critical">Critical</option>
                 <option value="High">High</option>
                 <option value="Moderate">Moderate</option>
@@ -198,37 +242,40 @@ export const OfficerDashboardPage: React.FC = () => {
         </div>
       </Card>
 
-      {/* Incidents Table */}
-      <Card className="border-slate-200 bg-white overflow-hidden shadow-2xs">
+      {/* Queue Table */}
+      <Card className="p-0 overflow-hidden">
         {isLoading ? (
-          <div className="p-12 text-center space-y-3">
-            <RefreshCw className="w-8 h-8 text-sky-600 animate-spin mx-auto" />
-            <p className="text-xs text-slate-500 font-mono">Loading statutory queue...</p>
+          <div className="p-14 text-center space-y-3">
+            <RefreshCw className="w-7 h-7 text-brand-700 animate-spin mx-auto" />
+            <p className="text-sm text-slate-500">Loading statutory triage queue...</p>
           </div>
         ) : error ? (
-          <div className="p-8 text-center text-xs text-rose-600 space-y-2">
-            <AlertCircle className="w-8 h-8 mx-auto" />
+          <div className="p-10 text-center text-sm text-rose-700 space-y-3">
+            <AlertCircle className="w-8 h-8 mx-auto text-rose-500" />
             <p>{error}</p>
+            <Button variant="outline" size="sm" onClick={() => loadData(true)}>
+              Retry
+            </Button>
           </div>
         ) : incidents.length === 0 ? (
-          <div className="p-12 text-center space-y-2">
+          <div className="p-14 text-center space-y-2.5">
             <ShieldCheck className="w-10 h-10 text-slate-300 mx-auto" />
-            <h3 className="text-sm font-bold text-slate-700">No Incidents in Queue</h3>
-            <p className="text-xs text-slate-400 max-w-sm mx-auto">
-              There are no reports matching your current filter criteria for {officer?.department_name || 'your authority'}.
+            <h3 className="text-base font-bold text-slate-800">No Incidents in Queue</h3>
+            <p className="text-sm text-slate-500 max-w-sm mx-auto">
+              There are no reports matching your current filters for {officer?.department_name || 'your authority'}.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
+            <table className="w-full text-left text-sm border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider">
-                  <th className="py-3 px-4 font-semibold">Ref ID</th>
-                  <th className="py-3 px-4 font-semibold">Incident Title & Evidence</th>
-                  <th className="py-3 px-4 font-semibold">Authority & Demarcation</th>
-                  <th className="py-3 px-4 font-semibold">Severity</th>
-                  <th className="py-3 px-4 font-semibold">Status</th>
-                  <th className="py-3 px-4 font-semibold text-right">Action</th>
+                <tr className="border-b border-slate-200 bg-slate-50/90 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                  <th className="py-3.5 px-5">Ref ID</th>
+                  <th className="py-3.5 px-5">Incident &amp; Location</th>
+                  <th className="py-3.5 px-5">Authority &amp; Type</th>
+                  <th className="py-3.5 px-5">Severity</th>
+                  <th className="py-3.5 px-5">Status</th>
+                  <th className="py-3.5 px-5 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -236,42 +283,47 @@ export const OfficerDashboardPage: React.FC = () => {
                   <tr
                     key={inc.id}
                     onClick={() => setSelectedIncident(inc)}
-                    className="hover:bg-slate-50 cursor-pointer transition"
+                    className="hover:bg-brand-50/35 cursor-pointer transition-colors group"
                   >
-                    <td className="py-3.5 px-4 font-mono font-bold text-sky-600 whitespace-nowrap">
+                    <td className="py-4 px-5 font-mono text-xs font-bold text-brand-800 whitespace-nowrap">
                       {inc.reference_id}
                     </td>
 
-                    <td className="py-3.5 px-4 max-w-md">
-                      <div className="font-semibold text-slate-900 truncate">{inc.title}</div>
-                      <div className="text-[11px] text-slate-500 truncate mt-0.5">{inc.location}</div>
+                    <td className="py-4 px-5 max-w-md">
+                      <div className="font-semibold text-slate-900 truncate group-hover:text-brand-800 transition-colors">
+                        {inc.title}
+                      </div>
+                      <div className="text-xs text-slate-500 truncate mt-0.5">{inc.location}</div>
                     </td>
 
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <span className="font-medium text-slate-800 block">{inc.target_authority_name}</span>
-                      <span className="text-[10px] text-slate-400 uppercase font-mono">
+                    <td className="py-4 px-5 whitespace-nowrap">
+                      <span className="font-semibold text-slate-800 text-xs sm:text-sm block">
+                        {inc.target_authority_name}
+                      </span>
+                      <span className="text-[11px] text-slate-400 uppercase font-mono">
                         {inc.case_type || 'Public Asset'}
                       </span>
                     </td>
 
-                    <td className="py-3.5 px-4 whitespace-nowrap">
+                    <td className="py-4 px-5 whitespace-nowrap">
                       <SeverityBadge severity={inc.severity} />
                     </td>
 
-                    <td className="py-3.5 px-4 whitespace-nowrap">
+                    <td className="py-4 px-5 whitespace-nowrap">
                       <StatusBadge status={inc.status} />
                     </td>
 
-                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                    <td className="py-4 px-5 text-right whitespace-nowrap">
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedIncident(inc);
                         }}
-                        className="inline-flex items-center text-xs font-semibold text-sky-600 hover:text-sky-700 transition"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-brand-700 bg-brand-50/70 hover:bg-brand-100 transition-colors"
                       >
                         <span>Inspect</span>
-                        <ChevronRight className="w-3.5 h-3.5 ml-1" />
+                        <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                     </td>
                   </tr>
@@ -282,7 +334,6 @@ export const OfficerDashboardPage: React.FC = () => {
         )}
       </Card>
 
-      {/* Review & Demarcation Drawer */}
       <IncidentReviewDrawer
         incident={selectedIncident}
         onClose={() => setSelectedIncident(null)}

@@ -9,19 +9,16 @@ import {
   Zap,
   Droplets,
   Truck,
-  HelpCircle,
-  FileText,
   Search,
-  ExternalLink,
   ChevronDown,
   ChevronUp,
   CheckCircle2,
-  XCircle,
   ArrowRight,
 } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
+import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
 import { ContentSkeleton, SiteContentError } from '../components/SiteContentError';
 import { CivicApi, RoutingRule, Department } from '../services/api';
 import { useSiteContent } from '../hooks/useSiteContent';
@@ -37,12 +34,12 @@ interface ContentList<T> {
 
 const categoryPresentation: Record<string, { icon: typeof Landmark; color: string }> = {
   road_damage: { icon: Truck, color: 'from-amber-500 to-orange-600' },
-  water_leak: { icon: Droplets, color: 'from-sky-500 to-blue-600' },
-  garbage: { icon: Building, color: 'from-emerald-500 to-teal-600' },
+  water_leak: { icon: Droplets, color: 'from-sky-600 to-brand-700' },
+  garbage: { icon: Building, color: 'from-emerald-600 to-teal-600' },
   streetlight: { icon: Zap, color: 'from-yellow-500 to-amber-600' },
-  drainage: { icon: AlertTriangle, color: 'from-red-500 to-rose-600' },
-  pollution: { icon: ShieldCheck, color: 'from-purple-500 to-indigo-600' },
-  infrastructure_damage: { icon: Landmark, color: 'from-slate-500 to-slate-700' },
+  drainage: { icon: AlertTriangle, color: 'from-rose-500 to-red-600' },
+  pollution: { icon: ShieldCheck, color: 'from-indigo-600 to-purple-600' },
+  infrastructure_damage: { icon: Landmark, color: 'from-slate-600 to-slate-800' },
 };
 
 export const StatutoryRulesPage: React.FC = () => {
@@ -56,14 +53,12 @@ export const StatutoryRulesPage: React.FC = () => {
   const [rulesAttempt, setRulesAttempt] = useState(0);
   const { content: categoryContent, error: categoryError, retry: retryCategories } =
     useSiteContent<ContentList<IncidentCategory>>('incident_categories');
+
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
 
-    Promise.all([
-      CivicApi.getRoutingRules(),
-      CivicApi.getDepartments(),
-    ])
+    Promise.all([CivicApi.getRoutingRules(), CivicApi.getDepartments()])
       .then(([rulesData, deptsData]) => {
         if (!isMounted) return;
         setRules(rulesData || []);
@@ -104,7 +99,7 @@ export const StatutoryRulesPage: React.FC = () => {
       const category = r.incident_category;
       const presentation = categoryPresentation[category] ?? {
         icon: Landmark,
-        color: 'from-slate-500 to-slate-700',
+        color: 'from-slate-600 to-slate-800',
       };
       const categoryLabel = categoryContent?.items.find((item) => item.id === category)?.label ?? category;
       const slaHours = dept?.response_sla_hours;
@@ -118,7 +113,6 @@ export const StatutoryRulesPage: React.FC = () => {
         icon: presentation.icon,
         color: presentation.color,
         act: r.statutory_act,
-        amendments: dept?.ministry || '',
         jurisdictionScope: r.description,
         demarcationRules: [
           `Category: ${categoryLabel}`,
@@ -126,9 +120,7 @@ export const StatutoryRulesPage: React.FC = () => {
           `Statutory Precedence Priority: Level ${r.priority}`,
           ...(r.jurisdiction_identifier ? [`Designation Identifier: ${r.jurisdiction_identifier}`] : []),
         ],
-        commonExamples: r.match_patterns && r.match_patterns.length > 0
-          ? r.match_patterns.slice(0, 4)
-          : [],
+        commonExamples: r.match_patterns && r.match_patterns.length > 0 ? r.match_patterns.slice(0, 4) : [],
         slaHours,
         hotline: dept?.hotline || dept?.official_phone || '',
         email: dept?.official_email || dept?.contact_email || '',
@@ -147,49 +139,53 @@ export const StatutoryRulesPage: React.FC = () => {
   });
 
   return (
-    <div className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-10">
+    <div className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8">
       {/* Header */}
-      <div className="space-y-4 max-w-3xl">
+      <div className="space-y-3 max-w-3xl">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-700 bg-brand-50 px-3 py-1 rounded-full border border-brand-200/80">
+          <Scale className="w-3.5 h-3.5" />
+          <span>Legislative Framework</span>
+        </span>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-          Statutory Jurisdictions & Routing Rules
+          Statutory Jurisdictions &amp; Routing Rules
         </h1>
-        <p className="text-xs sm:text-sm text-slate-600">
-          Understand the legal mandates and demarcation boundaries governing public authorities in Sri Lanka.
-          CivicSense uses these exact parliamentary acts to route incidents with zero guesswork.
+        <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+          Explore the Sri Lankan parliamentary acts and asset demarcation boundaries CivicSense uses to match every report to the legally mandated authority.
         </p>
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        {/* Search */}
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search acts, departments, road classes, or hazards..."
-            className="w-full pl-9 pr-4 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50/50"
-          />
-        </div>
+      {/* Filter & Search Bar */}
+      <Card className="p-4">
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search acts, departments, road classes, or hazards..."
+              className="pl-10"
+            />
+          </div>
 
-        {/* Category Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          {[{ id: 'all', label: 'All Jurisdictions' }, ...(categoryContent?.items ?? [])].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setSelectedCategory(tab.id)}
-              className={`px-3 py-1.5 rounded-lg font-medium transition ${
-                selectedCategory === tab.id
-                  ? 'bg-sky-600 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[{ id: 'all', label: 'All Jurisdictions' }, ...(categoryContent?.items ?? [])].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setSelectedCategory(tab.id)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                  selectedCategory === tab.id
+                    ? 'bg-brand-700 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      </Card>
 
       {categoryError && (
         <SiteContentError
@@ -202,68 +198,78 @@ export const StatutoryRulesPage: React.FC = () => {
       {/* Authorities List */}
       {loading ? (
         <div className="space-y-4" aria-busy="true" aria-live="polite">
-          {[1, 2, 3, 4].map((item) => <ContentSkeleton key={item} className="h-24" />)}
+          {[1, 2, 3, 4].map((item) => (
+            <ContentSkeleton key={item} className="h-24" />
+          ))}
         </div>
       ) : error ? (
         <SiteContentError title="Routing rules are unavailable" error={error} onRetry={retryPage} />
       ) : filteredAuthorities.length === 0 ? (
-        <div className="p-10 text-center text-slate-500 bg-white rounded-xl border border-slate-200">
-          No statutory rules match your search "{searchQuery}".
-        </div>
+        <Card className="p-10 text-center text-sm text-slate-500">
+          No statutory rules match your search &ldquo;{searchQuery}&rdquo;.
+        </Card>
       ) : (
         <div className="space-y-4">
           {filteredAuthorities.map((auth) => {
             const isExpanded = expandedId === auth.id;
             const Icon = auth.icon;
             return (
-              <Card key={auth.id} className="border border-slate-200 shadow-sm overflow-hidden transition">
-                <div
+              <Card key={auth.id} className="p-0 overflow-hidden transition-all">
+                <button
+                  type="button"
                   onClick={() => setExpandedId(isExpanded ? null : auth.id)}
-                  className="p-5 sm:p-6 cursor-pointer flex items-center justify-between gap-4 bg-white hover:bg-slate-50/70 transition"
+                  aria-expanded={isExpanded}
+                  className="w-full text-left p-5 sm:p-6 flex items-center justify-between gap-4 bg-white hover:bg-slate-50/80 transition-colors"
                 >
-                  <div className="flex items-center space-x-4">
-                    <div className={`w-11 h-11 rounded-xl bg-gradient-to-tr ${auth.color} text-white flex items-center justify-center shrink-0 shadow-sm`}>
+                  <div className="flex items-center gap-4 min-w-0">
+                    <div
+                      className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${auth.color} text-white flex items-center justify-center shrink-0 shadow-sm`}
+                    >
                       <Icon className="w-5 h-5" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-bold text-slate-900">{auth.name}</h3>
-                        {auth.sinhalaName && <span className="text-xs text-slate-500 font-medium">({auth.sinhalaName})</span>}
+                        <h3 className="text-base sm:text-lg font-bold text-slate-900">{auth.name}</h3>
+                        {auth.sinhalaName && (
+                          <span className="text-xs text-teal-700 font-medium sinhala-font">
+                            ({auth.sinhalaName})
+                          </span>
+                        )}
                       </div>
-                      <p className="text-xs text-brand-600 font-semibold mt-0.5">{auth.act}</p>
+                      <p className="text-xs sm:text-sm text-brand-700 font-semibold mt-0.5">{auth.act}</p>
                     </div>
                   </div>
 
-                  <div className="flex items-center space-x-3">
+                  <div className="flex items-center gap-3 shrink-0">
                     {auth.slaHours != null && (
-                      <Badge variant="default" className="hidden sm:inline-flex text-[11px] font-medium border-slate-200">
-                        SLA: {auth.slaHours} hours
+                      <Badge variant="default" className="hidden sm:inline-flex">
+                        SLA: {auth.slaHours}h
                       </Badge>
                     )}
-                    <button className="p-1 rounded-lg text-slate-400 hover:text-slate-600">
-                      {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
-                    </button>
+                    <div className="p-1.5 rounded-xl bg-slate-100 text-slate-500">
+                      {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                    </div>
                   </div>
-                </div>
+                </button>
 
-                {/* Collapsible Details */}
                 {isExpanded && (
-                  <div className="px-5 sm:px-6 pb-6 pt-2 border-t border-slate-100 bg-slate-50/40 space-y-5 animate-fade-in text-xs">
+                  <div className="px-5 sm:px-6 pb-6 pt-4 border-t border-slate-100 bg-slate-50/50 space-y-5 animate-fade-in text-sm">
                     <div>
-                      <h4 className="font-bold text-slate-900 mb-1">Statutory Jurisdiction Scope</h4>
-                      <p className="text-slate-600">{auth.jurisdictionScope}</p>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                        Statutory Jurisdiction Scope
+                      </h4>
+                      <p className="text-slate-700 leading-relaxed">{auth.jurisdictionScope}</p>
                     </div>
 
                     <div className="grid md:grid-cols-2 gap-4">
-                      {/* Demarcation Rules */}
-                      <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
-                        <div className="flex items-center space-x-2 text-slate-900 font-bold">
-                          <Scale className="w-4 h-4 text-brand-600" />
-                          <span>Statutory Demarcation Rules</span>
+                      <div className="bg-white p-4 rounded-xl border border-slate-200/80 space-y-2.5">
+                        <div className="flex items-center gap-2 text-slate-900 font-bold text-xs uppercase tracking-wider">
+                          <Scale className="w-4 h-4 text-brand-700" />
+                          <span>Demarcation Criteria</span>
                         </div>
-                        <ul className="space-y-1.5 text-slate-600">
+                        <ul className="space-y-1.5 text-xs sm:text-sm text-slate-600">
                           {auth.demarcationRules.map((r, i) => (
-                            <li key={i} className="flex items-start space-x-2">
+                            <li key={i} className="flex items-start gap-2">
                               <span className="text-brand-600 font-bold">•</span>
                               <span>{r}</span>
                             </li>
@@ -271,16 +277,15 @@ export const StatutoryRulesPage: React.FC = () => {
                         </ul>
                       </div>
 
-                      {/* Common Incidents */}
-                      <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
-                        <div className="flex items-center space-x-2 text-emerald-800 font-bold">
+                      <div className="bg-white p-4 rounded-xl border border-slate-200/80 space-y-2.5">
+                        <div className="flex items-center gap-2 text-emerald-800 font-bold text-xs uppercase tracking-wider">
                           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                           <span>Eligible Public Incidents</span>
                         </div>
-                        <ul className="space-y-1.5 text-slate-600">
+                        <ul className="space-y-1.5 text-xs sm:text-sm text-slate-600">
                           {auth.commonExamples.map((ex, i) => (
-                            <li key={i} className="flex items-start space-x-2">
-                              <span className="text-emerald-500 font-bold">✓</span>
+                            <li key={i} className="flex items-start gap-2">
+                              <span className="text-emerald-600 font-bold">✓</span>
                               <span>{ex}</span>
                             </li>
                           ))}
@@ -288,17 +293,28 @@ export const StatutoryRulesPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Contact and Reporting Meta */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-[11px] text-slate-500 border-t border-slate-200/80">
-                      <div className="flex flex-wrap items-center gap-4">
-                        {auth.hotline && <span><strong>Hotline:</strong> {auth.hotline}</span>}
-                        {auth.email && <span><strong>Official Email:</strong> {auth.email}</span>}
-                        {auth.mandate && <span><strong>Statutory Mandate:</strong> {auth.mandate}</span>}
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-3 text-xs text-slate-600 border-t border-slate-200/80">
+                      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+                        {auth.hotline && (
+                          <span>
+                            <strong className="text-slate-800">Hotline:</strong> {auth.hotline}
+                          </span>
+                        )}
+                        {auth.email && (
+                          <span>
+                            <strong className="text-slate-800">Email:</strong> {auth.email}
+                          </span>
+                        )}
+                        {auth.mandate && (
+                          <span>
+                            <strong className="text-slate-800">Ministry:</strong> {auth.mandate}
+                          </span>
+                        )}
                       </div>
                       <Link to="/report">
-                        <Button variant="primary" size="sm" className="text-[11px] py-1 px-3">
-                          <span>Report to {auth.deptId ? auth.deptId.toUpperCase() : 'AUTHORITY'}</span>
-                          <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                        <Button variant="primary" size="sm">
+                          <span>Report to {auth.deptId ? auth.deptId.toUpperCase() : 'Authority'}</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
                         </Button>
                       </Link>
                     </div>
@@ -309,8 +325,6 @@ export const StatutoryRulesPage: React.FC = () => {
           })}
         </div>
       )}
-
-      {/* Demarcation Checklist / Interactive Quiz */}
     </div>
   );
 };

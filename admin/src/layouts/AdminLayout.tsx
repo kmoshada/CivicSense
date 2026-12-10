@@ -83,19 +83,26 @@ export const AdminLayout: React.FC = () => {
             isCollapsed ? 'justify-center px-2' : 'justify-between px-5'
           }`}
         >
-          <div className="flex items-center space-x-3 overflow-hidden">
-            <div className="w-8 h-8 shrink-0 rounded-xl bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shadow-xs">
-              CS
-            </div>
-            {!isCollapsed && (
-              <div className="transition-opacity duration-200">
-                <div className="flex items-center space-x-1.5">
-                  <span className="font-bold text-slate-900 text-sm tracking-tight">CivicSense</span>
-                  <span className="text-[10px] font-extrabold px-1.5 py-0.2 bg-amber-100 text-amber-800 rounded border border-amber-200">
+          <div className="flex items-center space-x-2.5 overflow-hidden">
+            {isCollapsed ? (
+              <img
+                src="/logo-mark.png"
+                alt="CivicSense Admin"
+                className="w-9 h-9 shrink-0 object-contain select-none"
+              />
+            ) : (
+              <div className="flex flex-col">
+                <img
+                  src="/logo.png"
+                  alt="CivicSense"
+                  className="h-7 w-auto object-contain object-left select-none"
+                />
+                <div className="flex items-center space-x-1.5 mt-0.5 pl-0.5">
+                  <span className="text-[9px] font-extrabold px-1.5 py-0.2 bg-amber-100 text-amber-800 rounded border border-amber-200">
                     ADMIN
                   </span>
+                  <span className="text-[10px] text-slate-500 font-medium">Platform Operations</span>
                 </div>
-                <p className="text-[10px] text-slate-500 font-medium">Platform Operations</p>
               </div>
             )}
           </div>

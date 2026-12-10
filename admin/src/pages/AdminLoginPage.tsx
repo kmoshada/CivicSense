@@ -68,9 +68,16 @@ export const AdminLoginPage: React.FC = () => {
         {/* Right Side: Clean Form */}
         <div className="p-6 sm:p-10 flex flex-col justify-center">
           <div className="max-w-sm w-full mx-auto space-y-5">
-            <div>
-              <h2 className="text-xl font-bold text-slate-900">Administrator Sign In</h2>
-              <p className="text-xs text-slate-500 mt-1">Enter your platform administrator credentials</p>
+            <div className="space-y-3">
+              <img
+                src="/logo.png"
+                alt="CivicSense"
+                className="h-8 w-auto object-contain select-none"
+              />
+              <div>
+                <h2 className="text-xl font-bold text-slate-900">Administrator Sign In</h2>
+                <p className="text-xs text-slate-500 mt-1">Enter your platform administrator credentials</p>
+              </div>
             </div>
 
             {error && (

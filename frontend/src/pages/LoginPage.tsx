@@ -1,9 +1,23 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Mail, Lock, User, LogIn, UserPlus, AlertTriangle, Loader2 } from 'lucide-react';
+import {
+  Mail,
+  Lock,
+  User,
+  LogIn,
+  UserPlus,
+  AlertTriangle,
+  Loader2,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+  CheckCircle2,
+  ArrowLeft,
+} from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { Button } from '../components/ui/Button';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { CivicApi } from '../services/api';
 
 function formatAuthError(err: any): string {
@@ -36,6 +50,7 @@ export const LoginPage: React.FC = () => {
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,17 +58,19 @@ export const LoginPage: React.FC = () => {
 
   if (user) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="w-full max-w-sm p-8 rounded-2xl bg-white border border-slate-200 shadow-sm text-center space-y-4">
-          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-100 font-bold">
-            CS
-          </div>
+      <div className="min-h-screen civic-hero-bg flex items-center justify-center p-4">
+        <div className="w-full max-w-sm p-8 rounded-2xl bg-white border border-slate-200/90 shadow-civic-lg text-center space-y-5">
+          <img
+            src="/logo-mark.png"
+            alt="CivicSense"
+            className="w-14 h-14 object-contain mx-auto select-none"
+          />
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Signed In</h2>
-            <p className="text-xs text-slate-500 mt-1">{user.displayName || user.email}</p>
+            <h2 className="text-xl font-extrabold text-slate-900">Already Signed In</h2>
+            <p className="text-sm text-slate-500 mt-1">{user.displayName || user.email}</p>
           </div>
-          <Button onClick={() => navigate(redirectTo)} className="w-full bg-sky-600 hover:bg-sky-700 text-white font-medium">
-            Continue to App
+          <Button onClick={() => navigate(redirectTo)} className="w-full" size="lg">
+            Continue to Dashboard
           </Button>
         </div>
       </div>
@@ -108,53 +125,115 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6 lg:p-8">
-      <div className="w-full max-w-4xl bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-2">
-        {/* Left Side: Clean Image Illustration */}
-        <div className="bg-sky-50/50 p-6 sm:p-10 flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-slate-100">
-          <div className="w-full max-w-sm">
+    <div className="min-h-screen civic-hero-bg flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8">
+      <div className="w-full max-w-4xl mb-4 flex items-center justify-between">
+        <Link
+          to="/home"
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-brand-800 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to CivicSense Home</span>
+        </Link>
+        <ThemeToggle />
+      </div>
+
+      <div className="w-full max-w-4xl bg-white rounded-3xl border border-slate-200/90 shadow-civic-lg overflow-hidden grid grid-cols-1 md:grid-cols-12">
+        {/* Left Side: Brand & Assurance */}
+        <div className="md:col-span-5 bg-gradient-to-b from-brand-50/90 to-teal-50/60 p-7 sm:p-9 flex flex-col justify-between border-b md:border-b-0 md:border-r border-slate-200/70 space-y-6">
+          <div className="space-y-1.5">
+            <img
+              src="/logo.png"
+              alt="CivicSense Sri Lanka"
+              className="h-9 w-auto object-contain select-none"
+            />
+            <span className="text-xs font-semibold text-teal-700 block">Citizen Portal · Sri Lanka</span>
+          </div>
+
+          <div className="my-auto py-2">
             <img
               src="/login.svg"
               alt="CivicSense Incident Triage"
-              className="w-full h-auto object-contain select-none"
+              className="w-full max-w-[240px] mx-auto h-auto object-contain select-none"
             />
-            <div className="text-center mt-4">
-              <h3 className="text-base font-bold text-slate-800">CivicSense 🇱🇰</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Citizen Incident Reporting & Statutory Routing</p>
-            </div>
           </div>
+
+          <ul className="space-y-2.5 text-xs text-slate-700 font-medium">
+            <li className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0" />
+              <span>AI photo analysis with citizen confirmation</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0" />
+              <span>English &amp; සිංහල official complaint drafts</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-brand-700 shrink-0" />
+              <span>Full tracking history in your personal ledger</span>
+            </li>
+          </ul>
         </div>
 
-        {/* Right Side: Simple Clean Credentials Form */}
-        <div className="p-6 sm:p-10 flex flex-col justify-center">
-          <div className="max-w-sm w-full mx-auto space-y-5">
+        {/* Right Side: Auth Form */}
+        <div className="md:col-span-7 p-7 sm:p-10 flex flex-col justify-center">
+          <div className="max-w-sm w-full mx-auto space-y-6">
+            {/* Mode Switcher Tabs */}
+            <div className="grid grid-cols-2 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('signin');
+                  setError(null);
+                }}
+                className={`py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${
+                  mode === 'signin' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('signup');
+                  setError(null);
+                }}
+                className={`py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${
+                  mode === 'signup' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                Create Account
+              </button>
+            </div>
+
             <div>
-              <h2 className="text-xl font-bold text-slate-900">
-                {mode === 'signin' ? 'Sign In' : 'Create Account'}
-              </h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+                {mode === 'signin' ? 'Welcome back' : 'Create your citizen account'}
+              </h1>
+              <p className="text-sm text-slate-500 mt-1">
                 {mode === 'signin'
-                  ? 'Enter your credentials to access your reports'
-                  : 'Register to start submitting public complaints'}
+                  ? 'Sign in to file reports and track authority responses.'
+                  : 'Register in seconds to start reporting public issues.'}
               </p>
             </div>
 
             {error && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-start space-x-2">
-                <AlertTriangle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+              <div
+                role="alert"
+                className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs sm:text-sm text-rose-800 flex items-start gap-2.5"
+              >
+                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
-            {/* Google Quick Sign-In */}
+            {/* Google Sign-In */}
             <button
               type="button"
               onClick={handleGoogleLogin}
               disabled={!isConfigured || googleLoading || submitting}
-              className="w-full py-2.5 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium text-xs sm:text-sm flex items-center justify-center space-x-2.5 transition disabled:opacity-50 cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl border border-slate-300/90 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm flex items-center justify-center gap-2.5 shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
             >
               {googleLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin text-sky-600" />
+                <Loader2 className="w-4 h-4 animate-spin text-brand-700" />
               ) : (
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                   <path
@@ -178,65 +257,74 @@ export const LoginPage: React.FC = () => {
               <span>Continue with Google</span>
             </button>
 
-            <div className="relative flex items-center my-3">
+            <div className="relative flex items-center">
               <div className="flex-grow border-t border-slate-200" />
-              <span className="flex-shrink mx-3 text-[11px] text-slate-400">or</span>
+              <span className="shrink mx-3 text-xs text-slate-400 font-medium">or continue with email</span>
               <div className="flex-grow border-t border-slate-200" />
             </div>
 
             {/* Email/Password Form */}
-            <form onSubmit={handleEmailSubmit} className="space-y-3.5">
+            <form onSubmit={handleEmailSubmit} className="space-y-4">
               {mode === 'signup' && (
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-slate-700">Full Name</label>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700 block">Full Name</label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                    <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder="Kasun Perera"
-                      className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-sky-500 text-slate-900 placeholder-slate-400"
+                      className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-300/90 rounded-xl focus:outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-500/15 text-slate-900 placeholder:text-slate-400"
                     />
                   </div>
                 </div>
               )}
 
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-slate-700">Email Address</label>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 block">Email Address</label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="citizen@example.lk"
-                    className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-sky-500 text-slate-900 placeholder-slate-400"
+                    className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-300/90 rounded-xl focus:outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-500/15 text-slate-900 placeholder:text-slate-400"
                   />
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-slate-700">Password</label>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 block">Password</label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     required
                     minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-sky-500 text-slate-900 placeholder-slate-400"
+                    placeholder="Enter at least 6 characters"
+                    className="w-full pl-10 pr-10 py-2.5 text-sm bg-white border border-slate-300/90 rounded-xl focus:outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-500/15 text-slate-900 placeholder:text-slate-400"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
 
               <Button
                 type="submit"
+                size="lg"
                 disabled={!isConfigured || submitting || googleLoading}
-                className="w-full bg-sky-600 hover:bg-sky-700 text-white font-medium py-2 rounded-xl text-xs sm:text-sm flex items-center justify-center space-x-2"
+                className="w-full"
               >
                 {submitting ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -249,41 +337,10 @@ export const LoginPage: React.FC = () => {
               </Button>
             </form>
 
-            <div className="text-center text-xs text-slate-500 pt-2">
-              {mode === 'signin' ? (
-                <>
-                  Don't have an account?{' '}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode('signup');
-                      setError(null);
-                    }}
-                    className="text-sky-600 hover:underline font-semibold"
-                  >
-                    Register
-                  </button>
-                </>
-              ) : (
-                <>
-                  Already registered?{' '}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode('signin');
-                      setError(null);
-                    }}
-                    className="text-sky-600 hover:underline font-semibold"
-                  >
-                    Sign In
-                  </button>
-                </>
-              )}
-            </div>
-
-            <div className="text-center pt-2 border-t border-slate-100">
-              <Link to="/" className="text-xs text-slate-400 hover:text-slate-600">
-                &larr; Back to Home
+            <div className="text-center pt-3 border-t border-slate-100 text-xs text-slate-500">
+              Statutory authority officer?{' '}
+              <Link to="/officer/login" className="text-brand-700 font-semibold hover:underline">
+                Sign in to Officer Console
               </Link>
             </div>
           </div>
